@@ -53,7 +53,7 @@ Public Sub RunImport()
 	On Error GoTo Fail
 	LoadConfig wb ' báo lỗi Cài đặt trước khi chọn file
 	If Len(wb.Path) > 0 Then ChDirSafe wb.Path
-	picked = Application.GetOpenFilename(FileFilter:="JSON (*.json), *.json", Title:="Chọn file cập nhật từ điện thoại (chọn được nhiều file)", MultiSelect:=True)
+	picked = Application.GetOpenFilename(FileFilter:="Phiếu cập nhật (*.json;*.txt), *.json;*.txt", Title:="Chọn file cập nhật từ điện thoại (chọn được nhiều file)", MultiSelect:=True)
 	If Not IsArray(picked) Then Exit Sub
 	For Each p In picked
 		paths.Add CStr(p)

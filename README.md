@@ -1,4 +1,4 @@
-# Site Update: nhập liệu công trường bằng điện thoại, Excel giữ công thức
+﻿# Site Update: nhập liệu công trường bằng điện thoại, Excel giữ công thức
 
 File Excel dự án (tủ, hạng mục, pending) vẫn là bản gốc trên máy tính. Điện thoại chỉ nhập liệu, không cần mạng:
 
@@ -19,7 +19,7 @@ app  ── phiếu cập nhật .json ──(Zalo/email/USB)──> Excel [Nh�
 | `dist/SiteUpdate.xlam` | Add-in để cài |
 | `samples/mau_du_an.xlsx` | File mẫu dữ liệu giả + sheet Cài đặt mẫu (tạo bằng `tools/make-sample.ps1`) |
 | `tools/test-addin.ps1` | Chạy thử toàn bộ: kiểm tra Cài đặt → xuất → 3 phiếu giả (có xung đột, ô công thức) → nhập |
-| `app/` | App điện thoại (PWA), đang làm |
+| `app/` | App điện thoại (PWA, không cần mạng): `store.js` = logic (test: `node --test tests/`), `app.js` = giao diện. Sửa thì tăng `VERSION` trong `app/sw.js` |
 
 ## Cài add-in
 

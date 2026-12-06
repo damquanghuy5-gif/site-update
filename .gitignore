@@ -2,3 +2,4 @@ addin/build/
 node_modules/
 ~$*
 
+app/_test/

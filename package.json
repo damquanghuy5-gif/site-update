@@ -1,0 +1,1 @@
+{ "name": "site-update", "private": true, "type": "module", "scripts": { "test": "node --test tests/" } }
