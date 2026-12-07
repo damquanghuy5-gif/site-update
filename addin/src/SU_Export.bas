@@ -24,14 +24,14 @@ Public Function ExportWorkbook(ByVal wb As Workbook, ByVal outPath As String) As
 		If Not firstTable Then Sb ","
 		firstTable = False
 		rows = WriteTable(t)
-		summary = summary & vbLf & "• " & t("title") & ": " & rows & " dòng"
+		summary = summary & vbLf & "• " & t("title") & ": " & rows & " rows"
 	Next
 	Sb "]}"
 	WriteUtf8 outPath, SbText()
 
-	ExportWorkbook = "Đã xuất " & cfg("tables").Count & " bảng:" & summary
-	If Len(created) > 0 Then ExportWorkbook = ExportWorkbook & vbLf & vbLf & "Đã tạo cột ID (ẩn) ở:" & created
-	If added > 0 Then ExportWorkbook = ExportWorkbook & vbLf & "Đã điền mã ID cho " & added & " dòng và lưu file."
+	ExportWorkbook = "Exported " & cfg("tables").Count & " table(s):" & summary
+	If Len(created) > 0 Then ExportWorkbook = ExportWorkbook & vbLf & vbLf & "Created a hidden ID column in:" & created
+	If added > 0 Then ExportWorkbook = ExportWorkbook & vbLf & "Filled IDs for " & added & " rows and saved the file."
 End Function
 
 Private Function WriteTable(ByVal t As Object) As Long
@@ -109,7 +109,7 @@ Public Function EnsureIds(ByVal cfg As Object, ByRef created As String) As Long
 			ws.Columns(col).Hidden = True
 			t("idCol") = col
 			t("headers").Add Fold(t("idHeader")), col
-			created = created & vbLf & "• " & ws.Name & " cột " & ColLetter(col)
+			created = created & vbLf & "• " & ws.Name & " column " & ColLetter(col)
 		End If
 		last = LastDataRow(t)
 		maxN = 0

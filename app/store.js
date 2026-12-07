@@ -189,10 +189,10 @@ export function parseExport(text) {
 	try {
 		doc = JSON.parse(text.replace(/^﻿/, ''));
 	} catch {
-		throw new Error('File không đọc được (không phải JSON).');
+		throw new Error('Cannot read this file (not JSON).');
 	}
-	if (doc?.format === CHANGES_FORMAT) throw new Error('Đây là phiếu cập nhật gửi về Excel, không phải file xuất từ Excel.');
-	if (doc?.format !== EXPORT_FORMAT || !Array.isArray(doc.tables)) throw new Error('Không phải file "Xuất cho điện thoại" của add-in Site Update.');
+	if (doc?.format === CHANGES_FORMAT) throw new Error('This is an update file for Excel, not a file exported from Excel.');
+	if (doc?.format !== EXPORT_FORMAT || !Array.isArray(doc.tables)) throw new Error('Not an "Export to Phone" file from the Site Update add-in.');
 	return doc;
 }
 
@@ -247,8 +247,8 @@ export function buildBatch(state, now = new Date()) {
 		changes,
 		newRows,
 	};
-	const who = (state.user || 'dien-thoai').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w-]+/g, '-');
-	return { doc, name: `capnhat_${who}_${stamp(now)}.json`, text: JSON.stringify(doc, null, 1), count: changes.length + newRows.length };
+	const who = (state.user || 'phone').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w-]+/g, '-');
+	return { doc, name: `update_${who}_${stamp(now)}.json`, text: JSON.stringify(doc, null, 1), count: changes.length + newRows.length };
 }
 
 /** Đánh dấu các thay đổi trong phiếu là đã gửi, lưu phiếu vào lịch sử (giữ 30 phiếu gần nhất). */

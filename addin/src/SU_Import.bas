@@ -57,14 +57,14 @@ Restore:
 	Application.ScreenUpdating = True
 	If Err.Number <> 0 Then Err.Raise Err.Number, Err.Source, Err.Description
 
-	summary = "Đã nhập " & i & " file:" & vbLf & _
-		"• Ghi " & nWritten & " ô" & vbLf
-	If nNewRows > 0 Then summary = summary & "• Thêm " & nNewRows & " dòng mới" & vbLf
-	If nSame > 0 Then summary = summary & "• " & nSame & " ô đã đúng sẵn, bỏ qua" & vbLf
-	If nConflict > 0 Then summary = summary & "• " & nConflict & " ô XUNG ĐỘT (Excel đã bị sửa khác), chưa ghi: xem sheet ""Cần xem lại""" & vbLf
-	If nFormula > 0 Then summary = summary & "• " & nFormula & " ô có công thức, bỏ qua" & vbLf
-	If nMissing > 0 Then summary = summary & "• " & nMissing & " thay đổi không tìm thấy dòng / cột: xem sheet ""Nhật ký""" & vbLf
-	If Len(skipped) > 0 Then summary = summary & vbLf & "Bỏ qua file đã nhập trước đó:" & skipped & vbLf
+	summary = "Imported " & i & " file(s):" & vbLf & _
+		"• " & nWritten & " cell(s) written" & vbLf
+	If nNewRows > 0 Then summary = summary & "• " & nNewRows & " new row(s) added" & vbLf
+	If nSame > 0 Then summary = summary & "• " & nSame & " cell(s) already had that value, skipped" & vbLf
+	If nConflict > 0 Then summary = summary & "• " & nConflict & " CONFLICT(S) (changed in Excel since export), not written: see the ""Needs Review"" sheet" & vbLf
+	If nFormula > 0 Then summary = summary & "• " & nFormula & " formula cell(s), skipped" & vbLf
+	If nMissing > 0 Then summary = summary & "• " & nMissing & " change(s) with no matching row / column: see the ""Import Log"" sheet" & vbLf
+	If Len(skipped) > 0 Then summary = summary & vbLf & "Skipped files that were already imported:" & skipped & vbLf
 	ImportFiles = summary
 End Function
 
@@ -75,8 +75,8 @@ Private Function LoadBatch(ByVal path As String) As Object
 	Set LoadBatch = JsonParse(ReadUtf8(path))
 	On Error GoTo 0
 	If JStr(LoadBatch, "format") <> "site-update-changes/1" Then
-		Err.Raise vbObjectError + 901, "Import", Dir$(path) & ": không phải file cập nhật từ điện thoại." & vbLf & _
-			"(File xuất cho điện thoại thì không nhập ngược lại được.)"
+		Err.Raise vbObjectError + 901, "Import", Dir$(path) & ": not an update file from the phone app." & vbLf & _
+			"(A file exported for the phone cannot be imported back.)"
 	End If
 	Exit Function
 Bad:
@@ -119,7 +119,7 @@ Private Sub ApplyBatch(ByVal cfg As Object, ByVal doc As Object)
 		Next
 	End If
 	If n = 0 Then
-		WriteLog doc, Nothing, 0, "", "", "", "", "Phiếu trống"
+		WriteLog doc, Nothing, 0, "", "", "", "", "Empty update file"
 	End If
 End Sub
 
@@ -130,50 +130,50 @@ Private Sub ApplyChange(ByVal cfg As Object, ByVal doc As Object, ByVal ch As Ob
 	newV = JStr(ch, "new")
 	If Not cfg("byId").Exists(tid) Then
 		nMissing = nMissing + 1
-		WriteLog doc, Nothing, 0, JStr(ch, "row"), JStr(ch, "field"), oldV, newV, "Không có bảng """ & tid & """", JStr(ch, "at")
+		WriteLog doc, Nothing, 0, JStr(ch, "row"), JStr(ch, "field"), oldV, newV, "No table """ & tid & """", JStr(ch, "at")
 		Exit Sub
 	End If
 	Set t = cfg("byId")(tid)
 	If Not indexes(tid).Exists(JStr(ch, "row")) Then
 		nMissing = nMissing + 1
-		WriteLog doc, t, 0, JStr(ch, "row"), JStr(ch, "field"), oldV, newV, "Không tìm thấy dòng (ID đã bị xóa?)", JStr(ch, "at")
+		WriteLog doc, t, 0, JStr(ch, "row"), JStr(ch, "field"), oldV, newV, "Row not found (ID deleted?)", JStr(ch, "at")
 		Exit Sub
 	End If
 	r = indexes(tid)(JStr(ch, "row"))
 	If Not t("fieldsByName").Exists(JStr(ch, "field")) Then
 		nMissing = nMissing + 1
-		WriteLog doc, t, r, JStr(ch, "row"), JStr(ch, "field"), oldV, newV, "Cột không còn trong Cài đặt", JStr(ch, "at")
+		WriteLog doc, t, r, JStr(ch, "row"), JStr(ch, "field"), oldV, newV, "Column no longer in Settings", JStr(ch, "at")
 		Exit Sub
 	End If
 	Set f = t("fieldsByName")(JStr(ch, "field"))
 	If f("access") <> "input" Then
 		nMissing = nMissing + 1
-		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Cột chỉ xem, không ghi", JStr(ch, "at")
+		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "View-only column, not written", JStr(ch, "at")
 		Exit Sub
 	End If
 	Set c = t("sheet").Cells(r, f("col"))
 	If c.MergeArea.Rows.Count > 1 Then
 		nFormula = nFormula + 1
-		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Bỏ qua: ô gộp nhiều dòng", JStr(ch, "at")
+		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Skipped: cell merged across rows", JStr(ch, "at")
 		Exit Sub
 	End If
 	Set c = c.MergeArea.Cells(1, 1)
 	If c.HasFormula Then
 		nFormula = nFormula + 1
-		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Bỏ qua: ô có công thức", JStr(ch, "at")
+		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Skipped: formula cell", JStr(ch, "at")
 		Exit Sub
 	End If
 	cur = EncodeCell(f, c)
 	If cur = newV Then
 		nSame = nSame + 1
-		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Đã đúng sẵn", JStr(ch, "at")
+		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Already had that value", JStr(ch, "at")
 	ElseIf cur = oldV Then
 		WriteValue f, c, newV
 		nWritten = nWritten + 1
-		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Đã ghi", JStr(ch, "at")
+		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "Written", JStr(ch, "at")
 	Else
 		nConflict = nConflict + 1
-		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "XUNG ĐỘT: Excel đang là """ & cur & """", JStr(ch, "at")
+		WriteLog doc, t, r, JStr(ch, "row"), f("name"), oldV, newV, "CONFLICT: Excel now has """ & cur & """", JStr(ch, "at")
 		WriteReview doc, t, r, f, c, oldV, cur, newV
 	End If
 End Sub
@@ -185,21 +185,21 @@ Private Sub AddRow(ByVal cfg As Object, ByVal doc As Object, ByVal nr As Object,
 	id = JStr(nr, "id")
 	If Not cfg("byId").Exists(tid) Then
 		nMissing = nMissing + 1
-		WriteLog doc, Nothing, 0, id, "", "", "", "Không có bảng """ & tid & """ để thêm dòng", JStr(nr, "at")
+		WriteLog doc, Nothing, 0, id, "", "", "", "No table """ & tid & """ to add the row to", JStr(nr, "at")
 		Exit Sub
 	End If
 	Set t = cfg("byId")(tid)
 	If t("kind") <> "append" Then
 		nMissing = nMissing + 1
-		WriteLog doc, t, 0, id, "", "", "", "Bảng không cho thêm dòng (Kiểu bảng = Cố định)", JStr(nr, "at")
+		WriteLog doc, t, 0, id, "", "", "", "Table does not allow new rows (Table type = Fixed)", JStr(nr, "at")
 		Exit Sub
 	End If
 	If indexes(tid).Exists(id) Then
 		nSame = nSame + 1
-		WriteLog doc, t, indexes(tid)(id), id, "", "", "", "Dòng đã có, bỏ qua", JStr(nr, "at")
+		WriteLog doc, t, indexes(tid)(id), id, "", "", "", "Row already exists, skipped", JStr(nr, "at")
 		Exit Sub
 	End If
-	If t("idCol") <= 0 Then Err.Raise vbObjectError + 903, "Import", "Bảng " & t("title") & " chưa có cột ID: hãy Xuất cho điện thoại một lần trước."
+	If t("idCol") <= 0 Then Err.Raise vbObjectError + 903, "Import", "Table " & t("title") & " has no ID column yet: run Export to Phone once first."
 	Set ws = t("sheet")
 	last = LastDataRow(t)
 	If last < t("dataRow") Then
@@ -230,7 +230,7 @@ Private Sub AddRow(ByVal cfg As Object, ByVal doc As Object, ByVal nr As Object,
 	End If
 	indexes(tid).Add id, r
 	nNewRows = nNewRows + 1
-	WriteLog doc, t, r, id, "", "", "", "Thêm dòng mới", JStr(nr, "at")
+	WriteLog doc, t, r, id, "", "", "", "New row added", JStr(nr, "at")
 End Sub
 
 ' Ghi giá trị dạng chữ của app vào ô theo kiểu cột. Chuỗi rỗng = xóa nội dung (giữ định dạng).
@@ -276,18 +276,20 @@ End Function
 ' ---------- Nhật ký / Cần xem lại ----------
 
 Private Sub OpenLogSheets(ByVal wb As Workbook)
-	Set logWs = GetOrCreateSheet(wb, "Nhật ký", Array("Lúc nhập", "Mã phiếu", "Người nhập", "Bảng", "ID", "Tên dòng", "Cột", _
-		"Giá trị lúc xuất", "Giá trị mới", "Lúc sửa trên điện thoại", "Kết quả"), Array(16, 30, 14, 10, 10, 22, 24, 16, 16, 20, 40))
+	Set logWs = GetOrCreateSheet(wb, "Import Log", "Nhật ký", Array("Imported at", "Update ID", "User", "Table", "ID", "Row name", "Column", _
+		"Value at export", "New value", "Edited on phone at", "Result"), Array(16, 30, 14, 10, 10, 22, 24, 16, 16, 20, 40))
 	logRow = logWs.Cells(logWs.Rows.Count, 2).End(-4162).Row + 1
-	Set reviewWs = GetOrCreateSheet(wb, "Cần xem lại", Array("Lúc nhập", "Người nhập", "Bảng", "Tên dòng", "Cột", "Giá trị lúc xuất", _
-		"Excel đang là", "Điện thoại muốn ghi", "Đi tới ô", "Đã xử lý"), Array(16, 14, 10, 22, 24, 16, 16, 18, 12, 10))
+	Set reviewWs = GetOrCreateSheet(wb, "Needs Review", "Cần xem lại", Array("Imported at", "User", "Table", "Row name", "Column", "Value at export", _
+		"Excel now has", "Phone wants", "Go to cell", "Resolved"), Array(16, 14, 10, 22, 24, 16, 16, 18, 12, 10))
 	reviewRow = reviewWs.Cells(reviewWs.Rows.Count, 1).End(-4162).Row + 1
 End Sub
 
-Private Function GetOrCreateSheet(ByVal wb As Workbook, ByVal name As String, ByVal headers As Variant, ByVal widths As Variant) As Worksheet
+' Sheet có sẵn tên cũ (tiếng Việt, từ bản add-in trước) thì dùng tiếp sheet đó.
+Private Function GetOrCreateSheet(ByVal wb As Workbook, ByVal name As String, ByVal oldName As String, ByVal headers As Variant, ByVal widths As Variant) As Worksheet
 	Dim ws As Worksheet, i As Long
 	On Error Resume Next
 	Set ws = wb.Worksheets(name)
+	If ws Is Nothing Then Set ws = wb.Worksheets(oldName)
 	On Error GoTo 0
 	If ws Is Nothing Then
 		Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))

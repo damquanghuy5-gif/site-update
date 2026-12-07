@@ -71,7 +71,7 @@ try {
 			[ordered]@{ table = 'panels'; row = 'P0030'; field = 'Leveling and fixing'; old = $old30; new = '2026-12-04'; at = '2026-12-05T15:00:00' },
 			[ordered]@{ table = 'panels'; row = 'P0031'; field = 'REMARK'; old = ''; new = 'Cửa tủ bị móp, chờ thay'; at = '2026-12-05T15:01:00' })
 		newRows = @() }
-	$fa = Join-Path $Work 'capnhat_A.json'; $fb = Join-Path $Work 'capnhat_B.json'
+	$fa = Join-Path $Work 'update_A.json'; $fb = Join-Path $Work 'update_B.json'
 	Save-Json $a $fa; Save-Json $b $fb
 
 	"== Nhập B rồi A (add-in phải tự xếp A trước theo createdAt), thêm A lần nữa"
@@ -84,7 +84,7 @@ try {
 	Check ($ws.Cells.Item($row31, 11).Text -eq '') 'P0031 Delivery đã xóa dấu'
 	Check ($ws.Cells.Item($row31, 28).Text -eq 'Cửa tủ bị móp, chờ thay') 'P0031 Remark tiếng Việt'
 	Check ($ws.Range('Q20').HasFormula) 'Ô công thức Q20 còn nguyên'
-	$rv = $wb.Worksheets.Item('Cần xem lại')
+	$rv = $wb.Worksheets.Item('Needs Review')
 	Check ($rv.Cells.Item(2, 7).Text -eq '2026-12-05' -and $rv.Cells.Item(2, 8).Text -eq '2026-12-04') "Xung đột P0030 vào Cần xem lại ($($rv.Cells.Item(2,7).Text) / $($rv.Cells.Item(2,8).Text))"
 	$pd = $wb.Worksheets.Item('Pending')
 	Check ($pd.Cells.Item(7, 3).Text -eq 'Thiếu bulông nối busbar') "Pending dòng mới ở dòng 7 ($($pd.Cells.Item(7,3).Text))"
@@ -96,7 +96,7 @@ try {
 	"== Nhập lại A: phải bỏ qua cả file"
 	$r = Run-Macro 'SU_TestImport' 'test.xlsx' $fa
 	$r
-	Check ($r -like '*capnhat_A.json*') 'File đã nhập bị bỏ qua'
+	Check ($r -like '*update_A.json*') 'File đã nhập bị bỏ qua'
 	Check ($pd.Cells.Item(8, 3).Text -eq '') 'Không thêm trùng dòng pending'
 
 	"== Xuất lại: dòng pending mới có trong file, ID giữ nguyên"
@@ -104,7 +104,7 @@ try {
 	$data2 = [IO.File]::ReadAllText((Join-Path $Work 'export2.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
 	Check ((($data2.tables | Where-Object id -eq 'pending').rows | Where-Object id -eq 'N-dA-0001') -ne $null) 'Dòng N-dA-0001 có trong lần xuất 2'
 
-	$log = $wb.Worksheets.Item('Nhật ký')
+	$log = $wb.Worksheets.Item('Import Log')
 	"Nhật ký: $($log.UsedRange.Rows.Count - 1) dòng"
 	$wb.SaveAs((Join-Path $Work 'test_after.xlsx'))
 } finally {

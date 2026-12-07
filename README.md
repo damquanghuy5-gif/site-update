@@ -1,37 +1,42 @@
-﻿# Site Update: nhập liệu công trường bằng điện thoại, Excel giữ công thức
+﻿# Site Update: site data entry on the phone, formulas stay in Excel
 
-File Excel dự án (tủ, hạng mục, pending) vẫn là bản gốc trên máy tính. Điện thoại chỉ nhập liệu, không cần mạng:
+The project Excel file (panels, steps, pending items) stays the master copy on the PC. The phone is only for data
+entry and works offline:
 
 ```
-Excel ── [Xuất cho điện thoại] ──> file .json ──(Zalo/email/USB)──> app điện thoại
-app  ── phiếu cập nhật .json ──(Zalo/email/USB)──> Excel [Nhập cập nhật]
+Excel ── [Export to Phone] ──> .json file ──(Zalo/email/USB)──> phone app
+app   ── update .json file ──(Zalo/email/USB)──> Excel [Import Updates]
 ```
 
-- Bảng / cột nào được nhập khai báo trong sheet **Cài đặt** của file Excel: đổi file, thêm cột không cần sửa code.
-- Add-in chỉ ghi vào cột khai báo "Nhập", **không ghi ô có công thức**, ô bị sửa ở hai nơi thì đưa vào sheet
-  **Cần xem lại**; mọi thay đổi ghi ở sheet **Nhật ký**. Nhiều người cùng gửi phiếu được.
-- Chi tiết định dạng: [docs/FORMAT.md](docs/FORMAT.md).
+- Which tables / columns can be edited is declared in the **Settings** sheet of the Excel file: change files or add
+  columns without touching code.
+- The add-in only writes to columns marked "Input", **never writes formula cells**, sends cells changed in two
+  places to the **Needs Review** sheet, and records every change in the **Import Log** sheet. Several people can
+  send updates.
+- Format details: [docs/FORMAT.md](docs/FORMAT.md).
 
-| Thư mục | Nội dung |
+| Path | Contents |
 |---|---|
-| `addin/src/*.bas` | Mã VBA của add-in (viết có dấu; `build.mjs` chuyển sang dạng VBA đọc được) |
-| `addin/build.ps1` | Đóng gói → `dist/SiteUpdate.xlam` (thêm tab **Công trường** trên thanh menu Excel) |
-| `dist/SiteUpdate.xlam` | Add-in để cài |
-| `samples/mau_du_an.xlsx` | File mẫu dữ liệu giả + sheet Cài đặt mẫu (tạo bằng `tools/make-sample.ps1`) |
-| `tools/test-addin.ps1` | Chạy thử toàn bộ: kiểm tra Cài đặt → xuất → 3 phiếu giả (có xung đột, ô công thức) → nhập |
-| `app/` | App điện thoại (PWA, không cần mạng): `store.js` = logic (test: `node --test tests/`), `app.js` = giao diện. Sửa thì tăng `VERSION` trong `app/sw.js` |
+| `addin/src/*.bas` | VBA source of the add-in (UTF-8; `build.mjs` converts non-ASCII text into a form the VBA editor can read) |
+| `addin/build.ps1` | Packages → `dist/SiteUpdate.xlam` (adds a **Site Update** tab to the Excel ribbon) |
+| `dist/SiteUpdate.xlam` | The add-in to install |
+| `samples/sample_project.xlsx` | Sample file with fake data + a sample Settings sheet (made by `tools/make-sample.ps1`) |
+| `tools/test-addin.ps1` | End-to-end test: check Settings → export → 3 fake update files (conflict, formula cell) → import |
+| `app/` | Phone app (offline PWA): `store.js` = logic (test: `node --test tests/`), `app.js` = UI. Bump `VERSION` in `app/sw.js` after changes |
 
-## Cài add-in
+## Installing the add-in
 
-1. Chép `SiteUpdate.xlam` vào một thư mục cố định (vd. `Documents\Excel Add-ins`).
-2. Chuột phải file → Properties → tích **Unblock** (nếu có) → OK. File nhận qua email / Zalo bị Windows chặn macro.
-3. Excel → File → Options → Add-ins → Manage: Excel Add-ins → Go… → Browse… → chọn file → OK.
-4. Trên thanh menu xuất hiện tab **Công trường**. Cập nhật bản mới: đóng Excel, chép đè file.
+1. Copy `SiteUpdate.xlam` to a fixed folder (e.g. `Documents\Excel Add-ins`).
+2. Right-click the file → Properties → tick **Unblock** (if shown) → OK. Windows blocks macros in files received by email / Zalo.
+3. Excel → File → Options → Add-ins → Manage: Excel Add-ins → Go… → Browse… → pick the file → OK.
+4. A **Site Update** tab appears on the ribbon. To update: close Excel and copy the new file over the old one.
 
-## Build / test (cần Excel, Node)
+Settings sheets written with the older Vietnamese keywords (sheet "Cài đặt", BẢNG / CỘT, Ngày / Dấu / Nhập...) are still accepted.
 
-Excel phải bật tạm *Trust access to the VBA project object model* (File → Options → Trust Center → Trust Center
-Settings → Macro Settings) khi build/test; xong thì tắt lại.
+## Build / test (needs Excel, Node)
+
+Excel must temporarily allow *Trust access to the VBA project object model* (File → Options → Trust Center → Trust
+Center Settings → Macro Settings) while building/testing; turn it off afterwards.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File addin\build.ps1

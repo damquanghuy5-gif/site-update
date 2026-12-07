@@ -1,40 +1,45 @@
-# Định dạng dữ liệu
+# Data format
 
-Hai loại file JSON (UTF-8) đi giữa Excel và điện thoại. Gửi bằng Zalo / email / USB, không cần mạng nội bộ.
+Two kinds of JSON file (UTF-8) travel between Excel and the phone, sent by Zalo / email / USB; no network needed.
 
-## Sheet "Cài đặt" trong file dự án
+## "Settings" sheet in the project file
 
-Add-in chỉ đọc sheet này để biết bảng nào, cột nào được xuất/nhập. Ô A1 trở xuống có hai khối, tìm theo chữ ở cột A:
+The add-in reads only this sheet to know which tables and columns to export/import. From A1 down there are two
+blocks, found by the keyword in column A:
 
 ```
-Tên dự án | <giá trị hoặc công thức>
+Project name | <value or formula>
 
-BẢNG
-Mã bảng | Tên hiển thị | Sheet | Dòng tiêu đề | Dòng dữ liệu đầu | Kiểu bảng | Cột ID | Cột tên | Cột lọc | Cột phụ
-panels  | Tủ          | Installation | 9   | 12               | Cố định   | ID     | PANEL NAME NEW | GROUP, FLOOR, LOCATION | PANEL TYPE, DESCRIPTION
+TABLES
+Table id | Title  | Sheet        | Header row | First data row | Type  | ID column | Name column    | Filter columns         | Info columns
+panels   | Panels | Installation | 9          | 12             | Fixed | ID        | PANEL NAME NEW | GROUP, FLOOR, LOCATION | PANEL TYPE, DESCRIPTION
 
-CỘT
-Mã bảng | Tên cột         | Cột Excel | Nhóm         | Kiểu | Quyền   | Lựa chọn | Bắt buộc
-panels  | Put in position |           | INSTALLATION | Ngày | Nhập    |          |
-panels  | Delivery status |           | Ban đầu      | Dấu  | Nhập    | o        |
+COLUMNS
+Table id | Column name     | Excel column | Group        | Type | Access | Options | Required
+panels   | Put in position |              | INSTALLATION | Date | Input  |         |
+panels   | Delivery status |              | Initial      | Mark | Input  | o       |
 ```
 
-- **Tên cột** so với ô ở *Dòng tiêu đề*, không phân biệt hoa thường, coi xuống dòng / nhiều dấu cách là một dấu cách.
-  Hai cột trùng tên thì ghi chữ cột ở **Cột Excel** (vd. `AB`).
-- **Kiểu bảng**: `Cố định` (chỉ sửa dòng có sẵn) hoặc `Thêm dòng` (điện thoại được thêm dòng mới, vd. Pending).
-- **Cột ID**: tiêu đề cột chứa mã dòng ổn định. Chưa có thì add-in tạo ở cột trống đầu tiên bên phải và ẩn đi;
-  dòng nào trống ID thì được điền (`<tiền tố><số>`, tiền tố = 1 chữ hoa đầu của mã bảng). Không sửa tay cột này.
-- **Cột tên**: tên hiển thị của dòng trên điện thoại (đổi tên thoải mái, app khớp theo ID).
-- **Cột lọc / Cột phụ**: chỉ xem; lọc = có bộ lọc trên điện thoại, phụ = hiện thêm dưới tên.
-- **Kiểu cột**: `Ngày`, `Dấu` (giá trị khi xong ghi ở *Lựa chọn*, mặc định `o`), `Chữ`, `Số`,
-  `Chọn` (*Lựa chọn* = các giá trị cách nhau bởi dấu `;`), `Dòng:<mã bảng>` (chọn một dòng của bảng khác, ghi tên của dòng đó).
-- **Quyền**: `Nhập` hoặc `Chỉ xem` (xuất giá trị đang hiển thị, kể cả kết quả công thức; không bao giờ ghi vào).
-- **Bắt buộc**: `x` = không được để trống khi thêm dòng mới.
+- **Column name** is matched against the cells of the *Header row*, case-insensitive, treating line breaks / repeated
+  spaces as one space. If two columns share a name, give the column letter in **Excel column** (e.g. `AB`).
+- **Type** (table): `Fixed` (only existing rows can be edited) or `Append` (the phone may add new rows, e.g. Pending).
+- **ID column**: header of the column holding a stable row id. If missing, the add-in creates it in the first empty
+  column to the right and hides it; rows without an id get one (`<prefix><number>`, prefix = first letter of the
+  table id, upper-case). Don't edit this column by hand.
+- **Name column**: the row's display name on the phone (rename freely, the app matches by ID).
+- **Filter / Info columns**: view only; filter = gets a filter on the phone, info = shown under the name.
+- **Type** (column): `Date`, `Mark` (value written when done goes in *Options*, default `o`), `Text`, `Number`,
+  `Choice` (*Options* = values separated by `;`), `Row:<table id>` (pick a row of another table; writes that row's name).
+- **Access**: `Input` or `View only` (exports the displayed value, formula results included; never written back).
+- **Required**: `x` = must not be empty when adding a new row.
 
-Dòng dữ liệu kết thúc ở dòng cuối cùng có chữ trong *Cột tên* (bảng Cố định) hoặc trong *Cột ID* / một cột Nhập
-(bảng Thêm dòng).
+Data ends at the last row with text in the *Name column* (Fixed tables) or in the *ID column* / an Input column
+(Append tables).
 
-## Excel → điện thoại: `<dự án>_<yyyymmdd-hhmm>.json`
+The older Vietnamese keywords are still accepted: sheet `Cài đặt`, `Tên dự án`, `BẢNG` / `CỘT`, `Cố định` / `Thêm dòng`,
+`Ngày` / `Dấu` / `Chữ` / `Số` / `Chọn` / `Dòng:`, `Nhập` / `Chỉ xem`.
+
+## Excel → phone: `<project>_<yyyymmdd-hhmm>.json`
 
 ```json
 {
@@ -43,32 +48,34 @@ Dòng dữ liệu kết thúc ở dòng cuối cùng có chữ trong *Cột tên
   "exportedAt": "2026-12-06T14:30:00",
   "project": "…",
   "tables": [{
-    "id": "panels", "title": "Tủ", "kind": "fixed",
+    "id": "panels", "title": "Panels", "kind": "fixed",
     "nameField": "PANEL NAME NEW", "filters": ["GROUP"], "extras": ["PANEL TYPE"],
     "fields": [{ "name": "Put in position", "group": "INSTALLATION", "type": "date", "access": "input",
                  "options": [], "mark": "", "required": false, "link": "" }],
-    "rows": [{ "id": "T0001", "v": { "PANEL NAME NEW": "MV-A01", "Put in position": "2026-11-09" } }]
+    "rows": [{ "id": "P0001", "v": { "PANEL NAME NEW": "MV-A01", "Put in position": "2026-11-09" } }]
   }]
 }
 ```
 
-`type`: `date | mark | text | number | choice | link`. Ngày luôn là `yyyy-mm-dd`. Ô trống thì không có khóa trong `v`.
+`type`: `date | mark | text | number | choice | link`. Dates are always `yyyy-mm-dd`. Empty cells have no key in `v`.
 
-## Điện thoại → Excel: `capnhat_<người>_<yyyymmdd-hhmm>.json`
+## Phone → Excel: `update_<user>_<yyyymmdd-hhmm>.json`
 
 ```json
 {
   "format": "site-update-changes/1",
-  "batchId": "B-<thiết bị>-<thời điểm>",
+  "batchId": "B-<device>-<time>",
   "device": "d7k2", "user": "Huy", "createdAt": "2026-12-06T16:05:00", "basedOn": "E20261206-143000-1234",
-  "changes": [{ "table": "panels", "row": "T0001", "field": "Leveling and fixing",
+  "changes": [{ "table": "panels", "row": "P0001", "field": "Leveling and fixing",
                 "old": "", "new": "2026-12-06", "at": "2026-12-06T15:40:00" }],
   "newRows": [{ "table": "pending", "id": "N-d7k2-0003", "at": "…", "v": { "Description": "…" } }]
 }
 ```
 
-- `old` = giá trị điện thoại thấy lúc nhận file xuất. Mỗi ô chỉ có một thay đổi (giá trị cuối cùng).
-- Khi nhập: ô Excel đang = `old` → ghi `new`; đang = `new` → bỏ qua (đã giống); khác cả hai → **xung đột**, không ghi,
-  đưa vào sheet *Cần xem lại*. Ô có công thức không bao giờ bị ghi.
-- `batchId` đã nhập rồi (có trong sheet *Nhật ký*) → bỏ qua cả file. Nhiều file nhập theo thứ tự `createdAt`.
-- Dòng mới (`newRows`) thêm vào cuối bảng, chép định dạng + công thức của dòng trên; `id` giữ nguyên làm ID.
+- `old` = the value the phone saw when it loaded the export. One change per cell (the latest value).
+- On import: Excel cell = `old` → write `new`; = `new` → skip (already the same); anything else → **conflict**, not
+  written, listed in the *Needs Review* sheet. Formula cells are never written.
+- A `batchId` already imported (found in the *Import Log* sheet) → the whole file is skipped. Several files are
+  imported in `createdAt` order.
+- New rows (`newRows`) are added at the end of the table, copying the formats + formulas of the row above; `id` is
+  kept as the row ID.

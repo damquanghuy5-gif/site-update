@@ -55,7 +55,7 @@ test('gửi phiếu, sửa tiếp sau khi gửi lấy old = giá trị đã gử
 	assert.equal(b.doc.format, 'site-update-changes/1');
 	assert.equal(b.doc.changes.length, 1);
 	assert.equal(b.doc.newRows[0].v.DESC, 'Thiếu bulông M12');
-	assert.equal(b.name, 'capnhat_Huy_20261206-1605.json');
+	assert.equal(b.name, 'update_Huy_20261206-1605.json');
 	S.markSent(s, b);
 	assert.equal(S.pendingCount(s), 0);
 	assert.equal(S.buildBatch(s), null);
@@ -88,7 +88,7 @@ test('nhận bản xuất mới: bỏ thay đổi Excel đã có, giữ cái ch�
 
 test('parseExport từ chối file sai', () => {
 	assert.throws(() => S.parseExport('abc'), /JSON/);
-	assert.throws(() => S.parseExport('{"format":"site-update-changes/1"}'), /phiếu cập nhật/);
+	assert.throws(() => S.parseExport('{"format":"site-update-changes/1"}'), /update file/);
 	assert.equal(S.parseExport('﻿' + JSON.stringify(exportDoc())).exportId, 'E1');
 });
 

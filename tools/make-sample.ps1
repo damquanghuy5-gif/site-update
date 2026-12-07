@@ -1,6 +1,6 @@
 ﻿# Tạo file Excel mẫu (dữ liệu giả) có cấu trúc giống file theo dõi lắp đặt / SAT thật, để thử add-in.
 # Chạy: powershell -File tools\make-sample.ps1 [đường_dẫn_ra.xlsx]
-param([string]$Out = (Join-Path $PSScriptRoot '..\samples\mau_du_an.xlsx'))
+param([string]$Out = (Join-Path $PSScriptRoot '..\samples\sample_project.xlsx'))
 $ErrorActionPreference = 'Stop'
 $Out = [IO.Path]::GetFullPath($Out)
 
@@ -22,7 +22,7 @@ try {
 	while ($wb.Worksheets.Count -lt 3) { [void]$wb.Worksheets.Add([Type]::Missing, $wb.Worksheets.Item($wb.Worksheets.Count)) }
 	$ws = $wb.Worksheets.Item(1); $ws.Name = 'Installation'
 	$pd = $wb.Worksheets.Item(2); $pd.Name = 'Pending'
-	$cfg = $wb.Worksheets.Item(3); $cfg.Name = 'Cài đặt'
+	$cfg = $wb.Worksheets.Item(3); $cfg.Name = 'Settings'
 
 	# ---------- Installation ----------
 	$ws.Cells.Font.Name = 'Times New Roman'; $ws.Cells.Font.Size = 9
@@ -119,47 +119,47 @@ try {
 	$pw = @(5, 12, 34, 11, 11, 12, 12, 12, 9, 12, 9, 24)
 	for ($c = 0; $c -lt $pw.Count; $c++) { $pd.Columns($c + 1).ColumnWidth = $pw[$c] }
 
-	# ---------- Cài đặt ----------
+	# ---------- Settings ----------
 	$cfg.Cells.Font.Name = 'Calibri'; $cfg.Cells.Font.Size = 11
-	$cfg.Range('A1').Value2 = 'CÀI ĐẶT NHẬP LIỆU CÔNG TRƯỜNG (add-in Site Update đọc sheet này)'; $cfg.Range('A1').Font.Bold = $true; $cfg.Range('A1').Font.Size = 13
-	$cfg.Range('A3').Value2 = 'Tên dự án'; $cfg.Range('B3').Formula = "=Installation!C3"
-	$cfg.Range('A5').Value2 = 'BẢNG'
-	Set-Row $cfg 6 1 @('Mã bảng', 'Tên hiển thị', 'Sheet', 'Dòng tiêu đề', 'Dòng dữ liệu đầu', 'Kiểu bảng', 'Cột ID', 'Cột tên', 'Cột lọc', 'Cột phụ')
-	Set-Row $cfg 7 1 @('panels', 'Tủ', 'Installation', 9, 12, 'Cố định', 'ID', 'PANEL NAME NEW', 'GROUP, FLOOR, LOCATION', 'PANEL NAME OLD, PANEL TYPE, DESCRIPTION')
-	Set-Row $cfg 8 1 @('pending', 'Pending', 'Pending', 3, 4, 'Thêm dòng', 'ID', 'DESCRIPTION', 'STATUS, CATEGORY', 'PANEL, RESPONSIBLE')
-	$cfg.Range('A11').Value2 = 'CỘT'
-	Set-Row $cfg 12 1 @('Mã bảng', 'Tên cột', 'Cột Excel', 'Nhóm', 'Kiểu', 'Quyền', 'Lựa chọn', 'Bắt buộc')
+	$cfg.Range('A1').Value2 = 'SITE UPDATE SETTINGS (read by the Site Update add-in)'; $cfg.Range('A1').Font.Bold = $true; $cfg.Range('A1').Font.Size = 13
+	$cfg.Range('A3').Value2 = 'Project name'; $cfg.Range('B3').Formula = "=Installation!C3"
+	$cfg.Range('A5').Value2 = 'TABLES'
+	Set-Row $cfg 6 1 @('Table ID', 'Title', 'Sheet', 'Header row', 'First data row', 'Table type', 'ID column', 'Name column', 'Filter columns', 'Info columns')
+	Set-Row $cfg 7 1 @('panels', 'Panels', 'Installation', 9, 12, 'Fixed', 'ID', 'PANEL NAME NEW', 'GROUP, FLOOR, LOCATION', 'PANEL NAME OLD, PANEL TYPE, DESCRIPTION')
+	Set-Row $cfg 8 1 @('pending', 'Pending', 'Pending', 3, 4, 'Append', 'ID', 'DESCRIPTION', 'STATUS, CATEGORY', 'PANEL, RESPONSIBLE')
+	$cfg.Range('A11').Value2 = 'COLUMNS'
+	Set-Row $cfg 12 1 @('Table ID', 'Column name', 'Excel column', 'Group', 'Type', 'Access', 'Options', 'Required')
 	$cols = @(
-		@('panels', 'Inspection report', '', 'Ban đầu', 'Dấu', 'Nhập', 'O'),
-		@('panels', 'DELIVERY STATUS', '', 'Ban đầu', 'Dấu', 'Nhập', 'o'),
-		@('panels', 'FACTORY PENDING', '', 'Ban đầu', 'Chữ', 'Nhập', ''),
-		@('panels', 'Put in position', '', 'INSTALLATION', 'Ngày', 'Nhập', ''),
-		@('panels', 'Leveling and fixing', '', 'INSTALLATION', 'Ngày', 'Nhập', ''),
-		@('panels', 'Connecting busbars', '', 'INSTALLATION', 'Ngày', 'Nhập', ''),
-		@('panels', 'Tightening & Marking', '', 'INSTALLATION', 'Ngày', 'Nhập', ''),
-		@('panels', 'Wire connection', '', 'INSTALLATION', 'Ngày', 'Nhập', ''),
-		@('panels', 'Operation (Sequence) Test', '', 'SAT', 'Ngày', 'Nhập', ''),
-		@('panels', 'Insulation resistance', '', 'SAT', 'Ngày', 'Nhập', ''),
-		@('panels', 'PT and CT test', '', 'SAT', 'Ngày', 'Nhập', ''),
-		@('panels', 'Relay test', '', 'SAT', 'Ngày', 'Nhập', ''),
-		@('panels', 'Contact Resistance test', '', 'SAT', 'Ngày', 'Nhập', ''),
-		@('panels', 'Hi-Pot test', '', 'SAT', 'Ngày', 'Nhập', ''),
-		@('panels', 'TR winding resistance test', '', 'SAT', 'Ngày', 'Nhập', ''),
-		@('panels', 'Cleaning', '', 'ENERGIZING', 'Ngày', 'Nhập', ''),
-		@('panels', 'Inspection', '', 'ENERGIZING', 'Ngày', 'Nhập', ''),
-		@('panels', 'Energize', '', 'ENERGIZING', 'Ngày', 'Nhập', ''),
-		@('panels', 'REMARK', '', 'Khác', 'Chữ', 'Nhập', ''),
-		@('pending', 'PANEL', '', '', 'Dòng:panels', 'Nhập', '', 'x'),
-		@('pending', 'DESCRIPTION', '', '', 'Chữ', 'Nhập', '', 'x'),
-		@('pending', 'CATEGORY', '', '', 'Chọn', 'Nhập', 'Material;Quality;Document;Installation;Test;Other'),
-		@('pending', 'RAISED BY', '', '', 'Chọn', 'Nhập', 'Site;Customer;Factory'),
-		@('pending', 'RAISED DATE', '', '', 'Ngày', 'Nhập', ''),
-		@('pending', 'RESPONSIBLE', '', '', 'Chọn', 'Nhập', 'Site;Factory;Customer;Subcon'),
-		@('pending', 'DUE DATE', '', '', 'Ngày', 'Nhập', ''),
-		@('pending', 'STATUS', '', '', 'Chọn', 'Nhập', 'Open;Closed', 'x'),
-		@('pending', 'CLOSED DATE', '', '', 'Ngày', 'Nhập', ''),
-		@('pending', 'DAYS OPEN', '', '', 'Số', 'Chỉ xem', ''),
-		@('pending', 'REMARK', '', '', 'Chữ', 'Nhập', ''))
+		@('panels', 'Inspection report', '', 'Initial', 'Mark', 'Input', 'O'),
+		@('panels', 'DELIVERY STATUS', '', 'Initial', 'Mark', 'Input', 'o'),
+		@('panels', 'FACTORY PENDING', '', 'Initial', 'Text', 'Input', ''),
+		@('panels', 'Put in position', '', 'INSTALLATION', 'Date', 'Input', ''),
+		@('panels', 'Leveling and fixing', '', 'INSTALLATION', 'Date', 'Input', ''),
+		@('panels', 'Connecting busbars', '', 'INSTALLATION', 'Date', 'Input', ''),
+		@('panels', 'Tightening & Marking', '', 'INSTALLATION', 'Date', 'Input', ''),
+		@('panels', 'Wire connection', '', 'INSTALLATION', 'Date', 'Input', ''),
+		@('panels', 'Operation (Sequence) Test', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'Insulation resistance', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'PT and CT test', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'Relay test', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'Contact Resistance test', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'Hi-Pot test', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'TR winding resistance test', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'Cleaning', '', 'ENERGIZING', 'Date', 'Input', ''),
+		@('panels', 'Inspection', '', 'ENERGIZING', 'Date', 'Input', ''),
+		@('panels', 'Energize', '', 'ENERGIZING', 'Date', 'Input', ''),
+		@('panels', 'REMARK', '', 'Other', 'Text', 'Input', ''),
+		@('pending', 'PANEL', '', '', 'Row:panels', 'Input', '', 'x'),
+		@('pending', 'DESCRIPTION', '', '', 'Text', 'Input', '', 'x'),
+		@('pending', 'CATEGORY', '', '', 'Choice', 'Input', 'Material;Quality;Document;Installation;Test;Other'),
+		@('pending', 'RAISED BY', '', '', 'Choice', 'Input', 'Site;Customer;Factory'),
+		@('pending', 'RAISED DATE', '', '', 'Date', 'Input', ''),
+		@('pending', 'RESPONSIBLE', '', '', 'Choice', 'Input', 'Site;Factory;Customer;Subcon'),
+		@('pending', 'DUE DATE', '', '', 'Date', 'Input', ''),
+		@('pending', 'STATUS', '', '', 'Choice', 'Input', 'Open;Closed', 'x'),
+		@('pending', 'CLOSED DATE', '', '', 'Date', 'Input', ''),
+		@('pending', 'DAYS OPEN', '', '', 'Number', 'View only', ''),
+		@('pending', 'REMARK', '', '', 'Text', 'Input', ''))
 	for ($i = 0; $i -lt $cols.Count; $i++) { Set-Row $cfg (13 + $i) 1 $cols[$i] }
 	$cfg.Range('A5,A11').Font.Bold = $true; $cfg.Range('A5,A11').Font.Color = 0x6E760F
 	$cfg.Range('A6:J6,A12:H12').Font.Bold = $true; $cfg.Range('A6:J6,A12:H12').Interior.Color = 0xD3EAD9

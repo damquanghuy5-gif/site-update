@@ -1,6 +1,6 @@
 {
-	"name": "Nhập liệu công trường",
-	"short_name": "Công trường",
+	"name": "Site Update",
+	"short_name": "Site Update",
 	"start_url": "./",
 	"scope": "./",
 	"display": "standalone",

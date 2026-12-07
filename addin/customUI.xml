@@ -2,17 +2,17 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui">
 	<ribbon>
 		<tabs>
-			<tab id="suTab" label="Công trường">
-				<group id="suSync" label="Điện thoại">
-					<button id="suExport" label="Xuất cho điện thoại" size="large" imageMso="FileSaveAs" onAction="SU_OnExport"
-						screentip="Xuất cho điện thoại" supertip="Tạo file .json từ các bảng khai báo trong sheet Cài đặt để gửi sang app điện thoại."/>
-					<button id="suImport" label="Nhập cập nhật" size="large" imageMso="FileOpen" onAction="SU_OnImport"
-						screentip="Nhập cập nhật" supertip="Chọn một hoặc nhiều file cập nhật gửi từ điện thoại và ghi vào file này."/>
+			<tab id="suTab" label="Site Update">
+				<group id="suSync" label="Phone">
+					<button id="suExport" label="Export to Phone" size="large" imageMso="FileSaveAs" onAction="SU_OnExport"
+						screentip="Export to Phone" supertip="Create a .json file from the tables listed in the Settings sheet, to send to the phone app."/>
+					<button id="suImport" label="Import Updates" size="large" imageMso="FileOpen" onAction="SU_OnImport"
+						screentip="Import Updates" supertip="Choose one or more update files sent from phones and write them into this workbook."/>
 				</group>
-				<group id="suSetup" label="Cài đặt">
-					<button id="suCheck" label="Kiểm tra Cài đặt" size="large" imageMso="ReviewAcceptChange" onAction="SU_OnCheck"
-						supertip="Đọc sheet Cài đặt, báo các cột không tìm thấy và số dòng của từng bảng."/>
-					<button id="suAbout" label="Giới thiệu" imageMso="Info" onAction="SU_OnAbout"/>
+				<group id="suSetup" label="Settings">
+					<button id="suCheck" label="Check Settings" size="large" imageMso="ReviewAcceptChange" onAction="SU_OnCheck"
+						supertip="Read the Settings sheet, report columns that cannot be found and the row count of each table."/>
+					<button id="suAbout" label="About" imageMso="Info" onAction="SU_OnAbout"/>
 				</group>
 			</tab>
 		</tabs>

@@ -20,7 +20,7 @@ function save() {
 	try {
 		localStorage.setItem(KEY, JSON.stringify(state));
 	} catch {
-		alert('Bộ nhớ trình duyệt đầy, không lưu được. Hãy gửi cập nhật rồi nhận lại dữ liệu mới.');
+		alert('Browser storage is full, could not save. Send your updates, then load fresh data from Excel.');
 	}
 }
 function loadUi() {
@@ -111,18 +111,18 @@ function renderRoute() {
 }
 
 function bar(title, backTo, extra = '') {
-	const btn = backTo != null ? `<button class="icon-btn" data-act="back" data-to="${esc(backTo)}" aria-label="Quay lại">←</button>` : '';
+	const btn = backTo != null ? `<button class="icon-btn" data-act="back" data-to="${esc(backTo)}" aria-label="Back">←</button>` : '';
 	return `<header class="bar">${btn}<h1>${esc(title)}</h1>${extra}</header>`;
 }
 
 // ---------- màn hình: tên người nhập ----------
 
 function renderName() {
-	app.innerHTML = `${bar('Tên người nhập', state.user ? '#/' : null)}
+	app.innerHTML = `${bar('Your name', state.user ? '#/' : null)}
 	<div class="page form">
-		<p class="hint">Tên này ghi vào phiếu cập nhật để trong Excel biết ai nhập (sheet Nhật ký).</p>
-		<label class="field">Tên của bạn<input type="text" id="user" value="${esc(state.user)}" autocomplete="name" placeholder="VD: Huy"></label>
-		<button class="btn primary big" data-act="save-name">Lưu</button>
+		<p class="hint">Your name is written into each update file, so Excel knows who entered what (Import Log sheet).</p>
+		<label class="field">Name<input type="text" id="user" value="${esc(state.user)}" autocomplete="name" placeholder="e.g. Huy"></label>
+		<button class="btn primary big" data-act="save-name">Save</button>
 	</div>`;
 	if (!state.user) document.getElementById('user').focus();
 }
@@ -135,29 +135,29 @@ function renderHome() {
 	let body;
 	if (!d) {
 		body = `<div class="empty">
-			<p><b>Chưa có dữ liệu.</b></p>
-			<p>Trên máy tính: mở file Excel dự án → tab <b>Công trường</b> → <b>Xuất cho điện thoại</b>.
-			Gửi file .json sang điện thoại (Zalo, email…), tải về máy, rồi bấm nút dưới.</p>
+			<p><b>No data yet.</b></p>
+			<p>On the computer: open the project Excel file → <b>Site Update</b> tab → <b>Export to Phone</b>.
+			Send the .json file to this phone (Zalo, email…), save it, then tap the button below.</p>
 		</div>
-		<button class="btn primary big" data-act="receive">Nhận dữ liệu từ Excel</button>`;
+		<button class="btn primary big" data-act="receive">Load data from Excel</button>`;
 	} else {
-		body = `<div class="summary"><b>${esc(d.project || 'Dự án')}</b>
-			<span>Dữ liệu Excel lúc ${esc(fmtTime(d.exportedAt))}</span></div>`;
+		body = `<div class="summary"><b>${esc(d.project || 'Project')}</b>
+			<span>Excel data as of ${esc(fmtTime(d.exportedAt))}</span></div>`;
 		if (pending) {
 			body += `<button class="card pending-card" data-act="nav" data-to="#/send">
-				<span class="grow"><b>${pending} thay đổi chưa gửi</b><small>Gửi về cho người giữ file Excel</small></span>
-				<span class="tag">Gửi ›</span></button>`;
+				<span class="grow"><b>${pending} unsent change${pending > 1 ? 's' : ''}</b><small>Send them to whoever keeps the Excel file</small></span>
+				<span class="tag">Send ›</span></button>`;
 		}
 		for (const t of d.tables) body += tableCard(t);
 		body += `<div class="export">
-			<button class="btn" data-act="receive">Nhận dữ liệu mới từ Excel</button>
-			<button class="btn" data-act="nav" data-to="#/history">Phiếu đã gửi (${state.history.length})</button>
+			<button class="btn" data-act="receive">Load new data from Excel</button>
+			<button class="btn" data-act="nav" data-to="#/history">Sent updates (${state.history.length})</button>
 		</div>`;
 	}
-	app.innerHTML = `${bar('Nhập liệu công trường', null)}
+	app.innerHTML = `${bar('Site Update', null)}
 	<div class="page">${body}
-		<p class="version">Người nhập: <button class="link" data-act="nav" data-to="#/name">${esc(state.user)}</button>
-		· máy ${esc(state.device)} · <span id="ver"></span></p>
+		<p class="version">User: <button class="link" data-act="nav" data-to="#/name">${esc(state.user)}</button>
+		· device ${esc(state.device)} · <span id="ver"></span></p>
 	</div>`;
 	showVersion();
 }
@@ -169,12 +169,12 @@ function tableCard(t) {
 	if (t.kind === 'fixed') {
 		for (const g of S.groupProgress(state, t)) {
 			const pct = g.total ? Math.round((g.done / g.total) * 100) : 0;
-			inner += `<div class="prog"><span>${esc(g.group || 'Khác')}</span><i><em style="width:${pct}%"></em></i>
-				<small>${pct}% · ${g.rowsDone}/${list.length} xong</small></div>`;
+			inner += `<div class="prog"><span>${esc(g.group || 'Other')}</span><i><em style="width:${pct}%"></em></i>
+				<small>${pct}% · ${g.rowsDone}/${list.length} done</small></div>`;
 		}
 	}
 	return `<button class="card table-card" data-act="nav" data-to="#/t/${enc(t.id)}">
-		<span class="grow"><b>${esc(t.title)}</b><small>${list.length} dòng${added ? ` · ${added} mới trên máy này` : ''}</small>${inner}</span>
+		<span class="grow"><b>${esc(t.title)}</b><small>${list.length} rows${added ? ` · ${added} new on this phone` : ''}</small>${inner}</span>
 		<span class="tag">›</span></button>`;
 }
 
@@ -186,21 +186,21 @@ function renderTable(t) {
 	if (u.step && !S.field(t, u.step)) u.step = '';
 	const filterSelects = t.filters.map((f) => {
 		const vals = [...new Set(S.rows(state, t.id).map((r) => S.value(state, t.id, r.id, f)).filter(Boolean))]
-			.sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+			.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 		return `<select data-filter="${esc(f)}" aria-label="${esc(f)}"><option value="">${esc(f)}</option>
 			${vals.map((v) => `<option ${u.filters[f] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
 	}).join('');
-	const stepSel = steps.length ? `<select id="step" class="step-sel"><option value="">Ghi nhanh theo bước: (không)</option>
+	const stepSel = steps.length ? `<select id="step" class="step-sel"><option value="">Quick entry by step: (off)</option>
 		${groupOptions(steps, u.step)}</select>` : '';
 	const stepOpts = u.step ? stepOptions(t, u) : '';
 	app.innerHTML = `${bar(t.title, '#/')}
 	<div class="filters">
-		<input type="search" id="q" placeholder="Tìm tên, nhóm, ghi chú…" value="${esc(u.q)}">
+		<input type="search" id="q" placeholder="Search name, group, remark…" value="${esc(u.q)}">
 		${filterSelects ? `<div class="row">${filterSelects}</div>` : ''}
 		${stepSel}${stepOpts}
 	</div>
 	<div class="page" id="list"></div>
-	${t.kind === 'append' ? `<button class="fab" data-act="nav" data-to="#/t/${enc(t.id)}/new">＋ Thêm ${esc(t.title)}</button>` : ''}`;
+	${t.kind === 'append' ? `<button class="fab" data-act="nav" data-to="#/t/${enc(t.id)}/new">＋ Add ${esc(t.title)}</button>` : ''}`;
 	renderList(t);
 }
 
@@ -210,16 +210,16 @@ function groupOptions(fields, selected) {
 		if (!groups.has(f.group)) groups.set(f.group, []);
 		groups.get(f.group).push(f);
 	}
-	return [...groups].map(([g, fs]) => `<optgroup label="${esc(g || 'Khác')}">
+	return [...groups].map(([g, fs]) => `<optgroup label="${esc(g || 'Other')}">
 		${fs.map((f) => `<option value="${esc(f.name)}" ${f.name === selected ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</optgroup>`).join('');
 }
 
 function stepOptions(t, u) {
 	const f = S.field(t, u.step);
 	const dateInput = f.type === 'date'
-		? `<label class="inline">Ngày <input type="date" id="stamp-date" value="${esc(u.date || S.today())}"></label>` : '';
+		? `<label class="inline">Date <input type="date" id="stamp-date" value="${esc(u.date || S.today())}"></label>` : '';
 	return `<div class="row step-opts">
-		<label class="inline"><input type="checkbox" id="todo" ${u.todo ? 'checked' : ''}> Chỉ chưa xong</label>${dateInput}</div>`;
+		<label class="inline"><input type="checkbox" id="todo" ${u.todo ? 'checked' : ''}> Not done only</label>${dateInput}</div>`;
 }
 
 function filteredRows(t) {
@@ -239,9 +239,9 @@ function renderList(t) {
 	const total = S.rows(state, t.id).length;
 	const stepF = u.step ? S.field(t, u.step) : null;
 	const steps = S.stepFields(t);
-	let html = `<div class="day"><span>${list.length === total ? `${total} dòng` : `${list.length} / ${total} dòng`}</span>
-		${u.q || Object.values(u.filters).some(Boolean) ? '<button class="link" data-act="clear-filters">Bỏ lọc</button>' : ''}</div>`;
-	if (!list.length) html += `<p class="empty small">${u.step && u.todo ? 'Tất cả đã xong bước này 👍' : 'Không có dòng nào.'}</p>`;
+	let html = `<div class="day"><span>${list.length === total ? `${total} rows` : `${list.length} / ${total} rows`}</span>
+		${u.q || Object.values(u.filters).some(Boolean) ? '<button class="link" data-act="clear-filters">Clear filters</button>' : ''}</div>`;
+	if (!list.length) html += `<p class="empty small">${u.step && u.todo ? 'All rows have this step done 👍' : 'No rows.'}</p>`;
 	for (const r of list) {
 		const changed = t.fields.some((f) => S.editState(state, t.id, r.id, f.name)) || (r.isNew && !r.sent);
 		let right;
@@ -249,14 +249,14 @@ function renderList(t) {
 			const v = S.value(state, t.id, r.id, stepF.name);
 			right = v
 				? `<span class="stamp done">${esc(showValue(stepF, v))}</span>`
-				: `<button class="stamp" data-act="stamp" data-row="${esc(r.id)}">${stepF.type === 'mark' ? `＋ ${esc(stepF.mark || 'o')}` : '＋ Ghi'}</button>`;
+				: `<button class="stamp" data-act="stamp" data-row="${esc(r.id)}">${stepF.type === 'mark' ? `＋ ${esc(stepF.mark || 'o')}` : '＋ Today'}</button>`;
 		} else if (t.kind === 'fixed' && steps.length) {
 			const p = S.rowProgress(state, t, r.id);
 			right = `<span class="mini"><i><em style="width:${Math.round((p.done / p.total) * 100)}%"></em></i>${p.done}/${p.total}</span>`;
 		} else right = '<span class="tag">›</span>';
 		html += `<div class="card item${changed ? ' changed' : ''}">
 			<button class="grow open" data-act="nav" data-to="#/t/${enc(t.id)}/r/${enc(r.id)}">
-				<b>${esc(rowName(t, r))}${r.isNew ? ' <span class="new">mới</span>' : ''}</b><small>${esc(rowInfo(t, r))}</small></button>
+				<b>${esc(rowName(t, r))}${r.isNew ? ' <span class="new">new</span>' : ''}</b><small>${esc(rowInfo(t, r))}</small></button>
 			${right}</div>`;
 	}
 	document.getElementById('list').innerHTML = html;
@@ -271,7 +271,7 @@ function stampRow(t, rowId) {
 	save();
 	renderList(t);
 	const r = S.rows(state, t.id).find((x) => x.id === rowId);
-	toast(`${rowName(t, r)}: ${f.name} = ${showValue(f, v)}`, { label: 'Hoàn tác', fn: () => restore(snap) });
+	toast(`${rowName(t, r)}: ${f.name} = ${showValue(f, v)}`, { label: 'Undo', fn: () => restore(snap) });
 }
 
 // ---------- màn hình: một dòng ----------
@@ -284,9 +284,9 @@ function renderRow(t, rowId) {
 	}).join('');
 	let html = `${bar(rowName(t, r), `#/t/${enc(t.id)}`)}<div class="page">`;
 	if (info) html += `<div class="card info">${info}</div>`;
-	if (r.isNew) html += `<p class="hint">Dòng mới thêm trên máy này${r.sent ? ' (đã gửi, chờ Excel nhập)' : ', chưa gửi'}.</p>`;
+	if (r.isNew) html += `<p class="hint">New row added on this phone${r.sent ? ' (sent, waiting for Excel import)' : ', not sent yet'}.</p>`;
 	html += fieldGroups(t, (f) => S.value(state, t.id, r.id, f.name), (f) => S.editState(state, t.id, r.id, f.name));
-	if (r.isNew && !r.sent) html += `<button class="btn danger" data-act="del-row" data-row="${esc(r.id)}">Xóa dòng này</button>`;
+	if (r.isNew && !r.sent) html += `<button class="btn danger" data-act="del-row" data-row="${esc(r.id)}">Delete this row</button>`;
 	html += '</div>';
 	app.innerHTML = html;
 	app.dataset.table = t.id;
@@ -303,7 +303,7 @@ function fieldGroups(t, getVal, getState, onlyInput = false) {
 	}
 	let html = '';
 	for (const [g, fs] of groups) {
-		if (g || groups.size > 1) html += `<div class="section"><span>${esc(g || 'Khác')}</span></div>`;
+		if (g || groups.size > 1) html += `<div class="section"><span>${esc(g || 'Other')}</span></div>`;
 		html += '<div class="card fields">';
 		for (const f of fs) html += fieldRow(t, f, getVal(f), getState(f));
 		html += '</div>';
@@ -312,7 +312,7 @@ function fieldGroups(t, getVal, getState, onlyInput = false) {
 }
 
 function fieldRow(t, f, v, st) {
-	const dot = st ? `<i class="dot ${st}" title="${st === 'unsent' ? 'Chưa gửi' : 'Đã gửi, chờ Excel nhập'}"></i>` : '';
+	const dot = st ? `<i class="dot ${st}" title="${st === 'unsent' ? 'Not sent' : 'Sent, waiting for Excel import'}"></i>` : '';
 	const label = `<span class="fl">${dot}${esc(f.name)}${f.required ? ' <em>*</em>' : ''}</span>`;
 	const name = esc(f.name);
 	if (f.access !== 'input') return `<div class="frow">${label}<span class="ro">${esc(showValue(f, v)) || '—'}</span></div>`;
@@ -321,20 +321,20 @@ function fieldRow(t, f, v, st) {
 			if (v && !/^\d{4}-\d\d-\d\d$/.test(v)) {
 				// ô ngày trong Excel đang ghi chữ (vd. "N/A"): cho sửa dạng chữ
 				return `<div class="frow">${label}<span class="ctl"><input type="text" data-f="${name}" value="${esc(v)}">
-					<button class="mini-btn" data-act="clear" data-f="${name}" aria-label="Xóa">✕</button></span></div>`;
+					<button class="mini-btn" data-act="clear" data-f="${name}" aria-label="Clear">✕</button></span></div>`;
 			}
 			const picker = `<input type="date" class="hidden-date" data-f="${name}" value="${esc(v)}" tabindex="-1" aria-hidden="true">`;
 			const ctl = v
 				? `<button class="date-val" data-act="pick">${esc(S.showDate(v))}</button>
-					<button class="mini-btn" data-act="clear" data-f="${name}" aria-label="Xóa">✕</button>`
-				: `<button class="mini-btn today" data-act="today" data-f="${name}">Hôm nay</button>
-					<button class="mini-btn" data-act="pick" aria-label="Chọn ngày khác">📅</button>`;
+					<button class="mini-btn" data-act="clear" data-f="${name}" aria-label="Clear">✕</button>`
+				: `<button class="mini-btn today" data-act="today" data-f="${name}">Today</button>
+					<button class="mini-btn" data-act="pick" aria-label="Pick another date">📅</button>`;
 			return `<div class="frow">${label}<span class="ctl">${picker}${ctl}</span></div>`;
 		}
 		case 'mark': {
 			const on = v !== '';
 			return `<div class="frow">${label}<button class="toggle ${on ? 'on' : ''}" data-act="toggle" data-f="${name}" data-mark="${esc(f.mark || 'o')}">
-				${on ? `✓ ${esc(v)}` : 'Chưa'}</button></div>`;
+				${on ? `✓ ${esc(v)}` : 'Not yet'}</button></div>`;
 		}
 		case 'choice':
 			return `<div class="frow">${label}<select data-f="${name}"><option value=""></option>
@@ -367,7 +367,7 @@ function setField(name, v, redraw = true) {
 	const t = S.table(state, tid);
 	const f = S.field(t, name);
 	if (f?.type === 'number' && v && !/^-?\d+([.,]\d+)?$/.test(v.trim())) {
-		toast('Ô số chỉ nhập chữ số (dùng dấu . cho phần thập phân).');
+		toast('Numbers only (use . for decimals).');
 		render();
 		return;
 	}
@@ -384,11 +384,11 @@ function renderNewRow(t) {
 		// cột Chọn bắt buộc (vd. STATUS) điền sẵn lựa chọn đầu tiên
 		for (const f of t.fields) if (f.required && f.type === 'choice' && f.options.length) draft.v[f.name] = f.options[0];
 	}
-	app.innerHTML = `${bar(`Thêm ${t.title}`, `#/t/${enc(t.id)}`)}
+	app.innerHTML = `${bar(`Add ${t.title}`, `#/t/${enc(t.id)}`)}
 	<div class="page form">
 		${fieldGroups(t, (f) => draft.v[f.name] ?? '', () => null, true)}
 		<p class="error" id="err"></p>
-		<button class="btn primary big" data-act="save-row">Lưu dòng mới</button>
+		<button class="btn primary big" data-act="save-row">Save new row</button>
 	</div>`;
 }
 
@@ -403,22 +403,22 @@ function renderSend() {
 		const r = t && S.rows(state, tid).find((x) => x.id === rid);
 		const f = t && S.field(t, name);
 		items.push(`<div class="card change"><span class="grow"><b>${esc(r ? rowName(t, r) : rid)}</b>
-			<small>${esc(name)}: ${esc(showValue(f, e.old)) || '(trống)'} → <b>${esc(showValue(f, e.new)) || '(xóa)'}</b></small></span></div>`);
+			<small>${esc(name)}: ${esc(showValue(f, e.old)) || '(empty)'} → <b>${esc(showValue(f, e.new)) || '(cleared)'}</b></small></span></div>`);
 	}
 	for (const r of state.newRows) {
 		if (r.batch != null) continue;
 		const t = S.table(state, r.table);
-		items.push(`<div class="card change"><span class="grow"><b>＋ ${esc(t?.title || r.table)} mới</b>
+		items.push(`<div class="card change"><span class="grow"><b>＋ New ${esc(t?.title || r.table)}</b>
 			<small>${esc(Object.values(r.v).join(' · '))}</small></span></div>`);
 	}
-	app.innerHTML = `${bar('Gửi cập nhật', '#/')}
+	app.innerHTML = `${bar('Send updates', '#/')}
 	<div class="page">
-		${items.length ? `<p class="hint">Gửi file này cho người giữ file Excel (Zalo, email…). Trong Excel bấm
-			<b>Công trường → Nhập cập nhật</b>. Gửi trùng 2 lần cũng không sao.</p>
+		${items.length ? `<p class="hint">Send the update file to whoever keeps the Excel file (Zalo, email…). In Excel they click
+			<b>Site Update → Import Updates</b>. Sending the same file twice is harmless.</p>
 			${items.join('')}
-			<button class="btn primary big" data-act="send">Gửi phiếu (${items.length} thay đổi)</button>
-			<button class="btn danger" data-act="discard">Bỏ tất cả thay đổi chưa gửi</button>`
-		: '<p class="empty">Không có thay đổi nào chưa gửi.</p>'}
+			<button class="btn primary big" data-act="send">Send update file (${items.length} change${items.length > 1 ? 's' : ''})</button>
+			<button class="btn danger" data-act="discard">Discard all unsent changes</button>`
+		: '<p class="empty">No unsent changes.</p>'}
 	</div>`;
 }
 
@@ -429,7 +429,7 @@ async function sendBatch() {
 	if (!how) return;
 	S.markSent(state, b);
 	save();
-	toast(how === 'shared' ? 'Đã gửi phiếu.' : 'Đã lưu phiếu vào thư mục Tải xuống, hãy gửi file đó đi.');
+	toast(how === 'shared' ? 'Update file sent.' : 'Update file saved to Downloads, please send that file.');
 	replace('#/');
 }
 
@@ -459,12 +459,12 @@ async function shareFile(name, text) {
 // ---------- màn hình: phiếu đã gửi ----------
 
 function renderHistory() {
-	app.innerHTML = `${bar('Phiếu đã gửi', '#/')}
+	app.innerHTML = `${bar('Sent updates', '#/')}
 	<div class="page">
-		<p class="hint">Bấm vào phiếu để gửi lại (khi người giữ Excel chưa nhận được). Excel tự bỏ qua phiếu đã nhập.</p>
+		<p class="hint">Tap an update file to send it again (if the Excel keeper did not get it). Excel skips files it has already imported.</p>
 		${state.history.map((h, i) => `<button class="card" data-act="resend" data-i="${i}">
-			<span class="grow"><b>${esc(fmtTime(h.createdAt))}</b><small>${h.count} thay đổi · ${esc(h.name)}</small></span>
-			<span class="tag">Gửi lại</span></button>`).join('') || '<p class="empty">Chưa gửi phiếu nào.</p>'}
+			<span class="grow"><b>${esc(fmtTime(h.createdAt))}</b><small>${h.count} change${h.count > 1 ? 's' : ''} · ${esc(h.name)}</small></span>
+			<span class="tag">Resend</span></button>`).join('') || '<p class="empty">No update files sent yet.</p>'}
 	</div>`;
 }
 
@@ -480,18 +480,18 @@ async function receiveFile(file) {
 	}
 	const cur = state.dataset;
 	if (cur && cur.project && doc.project && cur.project !== doc.project
-		&& !confirm(`File này của dự án "${doc.project}", đang dùng "${cur.project}". Thay bằng dự án mới?`)) return;
+		&& !confirm(`This file is for project "${doc.project}", but you are using "${cur.project}". Switch to the new project?`)) return;
 	if (cur && doc.exportedAt < cur.exportedAt
-		&& !confirm(`File này xuất lúc ${fmtTime(doc.exportedAt)}, cũ hơn dữ liệu đang có (${fmtTime(cur.exportedAt)}). Vẫn dùng?`)) return;
+		&& !confirm(`This file was exported at ${fmtTime(doc.exportedAt)}, older than your current data (${fmtTime(cur.exportedAt)}). Use it anyway?`)) return;
 	const r = S.receiveExport(state, doc);
 	save();
 	draft = null;
-	let msg = `Đã nhận dữ liệu (${doc.tables.map((t) => `${t.title}: ${t.rows.length}`).join(', ')}).`;
-	if (r.applied) msg += ` ${r.applied} thay đổi của bạn đã có trong Excel.`;
-	if (r.kept) msg += ` ${r.kept} thay đổi chưa có trong Excel, vẫn giữ.`;
+	let msg = `Data loaded (${doc.tables.map((t) => `${t.title}: ${t.rows.length}`).join(', ')}).`;
+	if (r.applied) msg += ` ${r.applied} of your changes are now in Excel.`;
+	if (r.kept) msg += ` ${r.kept} changes not in Excel yet, kept.`;
 	toast(msg);
 	if (r.changedByOthers) {
-		alert(`${r.changedByOthers} ô bạn sửa (chưa gửi) đã bị người khác sửa trong Excel. Khi bạn gửi, Excel sẽ đưa các ô này vào "Cần xem lại".`);
+		alert(`${r.changedByOthers} cell(s) you changed (not sent yet) were also changed by someone else in Excel. When you send, Excel will put them in the "Needs Review" sheet.`);
 	}
 	replace('#/');
 }
@@ -509,7 +509,7 @@ app.addEventListener('click', (e) => {
 		case 'back': draft = null; return back(el.dataset.to);
 		case 'save-name': {
 			const v = document.getElementById('user').value.trim();
-			if (!v) return toast('Nhập tên trước đã.');
+			if (!v) return toast('Please enter your name.');
 			state.user = v;
 			save();
 			return replace('#/');
@@ -535,31 +535,31 @@ app.addEventListener('click', (e) => {
 			return setField(el.dataset.f, on ? '' : el.dataset.mark);
 		}
 		case 'del-row':
-			if (!confirm('Xóa dòng mới này?')) return;
+			if (!confirm('Delete this new row?')) return;
 			S.deleteNewRow(state, t.id, el.dataset.row);
 			save();
 			return back(`#/t/${enc(t.id)}`);
 		case 'save-row': {
 			const miss = S.missingRequired(t, draft.v);
 			if (miss.length) {
-				document.getElementById('err').textContent = `Chưa nhập: ${miss.join(', ')}`;
+				document.getElementById('err').textContent = `Required: ${miss.join(', ')}`;
 				return;
 			}
 			S.addRow(state, t.id, draft.v);
 			save();
 			draft = null;
-			toast(`Đã thêm ${t.title} mới (chưa gửi).`);
+			toast(`New ${t.title} added (not sent yet).`);
 			return back(`#/t/${enc(t.id)}`);
 		}
 		case 'send': return sendBatch();
 		case 'discard':
-			if (!confirm('Bỏ tất cả thay đổi chưa gửi? Không lấy lại được.')) return;
+			if (!confirm('Discard all unsent changes? This cannot be undone.')) return;
 			S.discardPending(state);
 			save();
 			return replace('#/');
 		case 'resend': {
 			const h = state.history[Number(el.dataset.i)];
-			return shareFile(h.name, h.text).then((how) => how && toast('Đã gửi lại phiếu.'));
+			return shareFile(h.name, h.text).then((how) => how && toast('Update file sent again.'));
 		}
 	}
 });

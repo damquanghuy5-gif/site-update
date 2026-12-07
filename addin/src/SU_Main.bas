@@ -1,5 +1,5 @@
 Attribute VB_Name = "SU_Main"
-' Các nút trên tab "Công trường" của thanh menu Excel. Logic nằm ở SU_Export / SU_Import / SU_Config.
+' Các nút trên tab "Site Update" của thanh menu Excel. Logic nằm ở SU_Export / SU_Import / SU_Config.
 Option Explicit
 
 ' ---------- nút trên thanh menu ----------
@@ -18,9 +18,9 @@ End Sub
 
 Public Sub SU_OnAbout(control As IRibbonControl)
 	Msg "Site Update " & APP_VERSION & vbLf & vbLf & _
-		"Xuất dữ liệu cho app điện thoại và nhập cập nhật từ công trường." & vbLf & _
-		"Add-in chỉ ghi vào các cột khai báo ""Nhập"" trong sheet Cài đặt, không ghi đè ô có công thức." & vbLf & vbLf & _
-		"Mỗi lần nhập được ghi ở sheet ""Nhật ký""; ô bị sửa cùng lúc ở hai nơi nằm ở sheet ""Cần xem lại""."
+		"Exports data for the phone app and imports updates from site." & vbLf & _
+		"Only columns marked ""Input"" in the Settings sheet are written; formula cells are never overwritten." & vbLf & vbLf & _
+		"Every import is recorded in the ""Import Log"" sheet; cells changed in two places go to the ""Needs Review"" sheet."
 End Sub
 
 ' ---------- thao tác ----------
@@ -36,10 +36,10 @@ Public Sub RunExport()
 	name = SafeFileName(name) & "_" & Format$(Now, "yyyymmdd-hhnn") & ".json"
 	If Len(wb.Path) > 0 Then name = wb.Path & Application.PathSeparator & name
 	path = Application.GetSaveAsFilename(InitialFileName:=name, FileFilter:="JSON (*.json), *.json", _
-		Title:="Lưu file gửi điện thoại")
+		Title:="Save file for the phone")
 	If VarType(path) = vbBoolean Then Exit Sub
 	result = ExportWorkbook(wb, CStr(path))
-	Msg result & vbLf & vbLf & "Gửi file này sang điện thoại (Zalo, email, cáp USB…), rồi trong app chọn ""Nhận dữ liệu từ Excel""."
+	Msg result & vbLf & vbLf & "Send this file to the phone (Zalo, email, USB cable...), then in the app tap ""Load data from Excel""."
 	Shell "explorer.exe /select,""" & CStr(path) & """", vbNormalFocus
 	Exit Sub
 Fail:
@@ -53,18 +53,18 @@ Public Sub RunImport()
 	On Error GoTo Fail
 	LoadConfig wb ' báo lỗi Cài đặt trước khi chọn file
 	If Len(wb.Path) > 0 Then ChDirSafe wb.Path
-	picked = Application.GetOpenFilename(FileFilter:="Phiếu cập nhật (*.json;*.txt), *.json;*.txt", Title:="Chọn file cập nhật từ điện thoại (chọn được nhiều file)", MultiSelect:=True)
+	picked = Application.GetOpenFilename(FileFilter:="Update files (*.json;*.txt), *.json;*.txt", Title:="Choose update files from the phone (you can pick several)", MultiSelect:=True)
 	If Not IsArray(picked) Then Exit Sub
 	For Each p In picked
 		paths.Add CStr(p)
 	Next
 	other = ProjectMismatch(wb, paths)
 	If Len(other) > 0 Then
-		If Msg("Các file sau ghi tên dự án khác với file Excel này:" & other & vbLf & vbLf & "Vẫn nhập?", MB_YESNO + MB_WARN) <> ID_YES Then Exit Sub
+		If Msg("These files name a different project than this Excel file:" & other & vbLf & vbLf & "Import anyway?", MB_YESNO + MB_WARN) <> ID_YES Then Exit Sub
 	End If
 	result = ImportFiles(wb, paths)
-	result = result & vbLf & "File CHƯA được lưu: kiểm tra rồi bấm Lưu (đóng không lưu = hủy lần nhập này)." & vbLf & vbLf & _
-		"Xuất bản mới cho điện thoại luôn không?"
+	result = result & vbLf & "The file is NOT saved yet: check it, then Save (close without saving = undo this import)." & vbLf & vbLf & _
+		"Export a fresh file for the phone now?"
 	If Msg(result, MB_YESNO + MB_INFO) = ID_YES Then RunExport
 	Exit Sub
 Fail:
@@ -87,7 +87,7 @@ End Sub
 Public Function CheckReport(ByVal wb As Workbook) As String
 	Dim cfg As Object, t As Object, f As Object, s As String, nIn As Long, nView As Long, rows As Long, r As Long
 	Set cfg = LoadConfig(wb)
-	s = "Cài đặt hợp lệ. Dự án: " & cfg("project") & vbLf
+	s = "Settings are valid. Project: " & cfg("project") & vbLf
 	For Each t In cfg("tables")
 		nIn = 0: nView = 0: rows = 0
 		For Each f In t("fields")
@@ -96,12 +96,12 @@ Public Function CheckReport(ByVal wb As Workbook) As String
 		For r = t("dataRow") To LastDataRow(t)
 			If RowHasData(t, r) Then rows = rows + 1
 		Next
-		s = s & vbLf & "• " & t("title") & " (sheet " & t("sheetName") & "): " & rows & " dòng, " & nIn & " cột nhập, " & nView & " cột chỉ xem"
-		If t("kind") = "append" Then s = s & ", thêm dòng được"
+		s = s & vbLf & "• " & t("title") & " (sheet " & t("sheetName") & "): " & rows & " rows, " & nIn & " input columns, " & nView & " view-only columns"
+		If t("kind") = "append" Then s = s & ", new rows allowed"
 		If t("idCol") > 0 Then
-			s = s & ", cột ID: " & ColLetter(t("idCol"))
+			s = s & ", ID column: " & ColLetter(t("idCol"))
 		Else
-			s = s & ", cột ID: chưa có (tạo khi xuất lần đầu)"
+			s = s & ", ID column: none yet (created on first export)"
 		End If
 	Next
 	CheckReport = s
@@ -109,9 +109,9 @@ End Function
 
 Private Function TargetWorkbook() As Workbook
 	If ActiveWorkbook Is Nothing Then
-		Msg "Hãy mở file Excel dự án trước.", MB_WARN
+		Msg "Open the project Excel file first.", MB_WARN
 	ElseIf ActiveWorkbook.IsAddin Then
-		Msg "Hãy chọn cửa sổ file Excel dự án trước.", MB_WARN
+		Msg "Switch to the project Excel file window first.", MB_WARN
 	Else
 		Set TargetWorkbook = ActiveWorkbook
 	End If

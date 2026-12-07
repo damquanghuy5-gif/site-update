@@ -15,12 +15,12 @@ Public Function JsonParse(ByVal text As String) As Variant
 	jp = 1
 	ParseValue v
 	SkipWs
-	If jp <= Len(js) Then Fail "dư ký tự sau khi kết thúc"
+	If jp <= Len(js) Then Fail "extra characters after the end"
 	If IsObject(v) Then Set JsonParse = v Else JsonParse = v
 End Function
 
 Private Sub Fail(ByVal what As String)
-	Err.Raise vbObjectError + 701, "JSON", "File JSON lỗi (" & what & ", vị trí " & jp & ")"
+	Err.Raise vbObjectError + 701, "JSON", "Invalid JSON file (" & what & ", position " & jp & ")"
 End Sub
 
 Private Sub SkipWs()
@@ -34,7 +34,7 @@ End Sub
 Private Sub ParseValue(ByRef out As Variant)
 	Dim ch As String
 	SkipWs
-	If jp > Len(js) Then Fail "hết file"
+	If jp > Len(js) Then Fail "unexpected end of file"
 	ch = Mid$(js, jp, 1)
 	Select Case ch
 		Case "{"
@@ -58,7 +58,7 @@ Private Sub ParseValue(ByRef out As Variant)
 End Sub
 
 Private Sub Expect(ByVal word As String)
-	If Mid$(js, jp, Len(word)) <> word Then Fail "mong đợi " & word
+	If Mid$(js, jp, Len(word)) <> word Then Fail "expected " & word
 	jp = jp + Len(word)
 End Sub
 
@@ -74,10 +74,10 @@ Private Function ParseObject() As Object
 	End If
 	Do
 		SkipWs
-		If Mid$(js, jp, 1) <> """" Then Fail "mong đợi tên khóa"
+		If Mid$(js, jp, 1) <> """" Then Fail "expected a key"
 		key = ParseString()
 		SkipWs
-		If Mid$(js, jp, 1) <> ":" Then Fail "mong đợi dấu :"
+		If Mid$(js, jp, 1) <> ":" Then Fail "expected :"
 		jp = jp + 1
 		ParseValue v
 		If d.Exists(key) Then d.Remove key
@@ -90,7 +90,7 @@ Private Function ParseObject() As Object
 				jp = jp + 1
 				Exit Do
 			Case Else
-				Fail "mong đợi , hoặc }"
+				Fail "expected , or }"
 		End Select
 	Loop
 	Set ParseObject = d
@@ -116,7 +116,7 @@ Private Function ParseArray() As Collection
 				jp = jp + 1
 				Exit Do
 			Case Else
-				Fail "mong đợi , hoặc ]"
+				Fail "expected , or ]"
 		End Select
 	Loop
 	Set ParseArray = c
@@ -128,7 +128,7 @@ Private Function ParseString() As String
 	Do
 		q = InStr(jp, js, """")
 		b = InStr(jp, js, "\")
-		If q = 0 Then Fail "chuỗi chưa đóng"
+		If q = 0 Then Fail "unterminated string"
 		If b = 0 Or q < b Then
 			out = out & Mid$(js, jp, q - jp)
 			jp = q + 1
@@ -154,7 +154,7 @@ Private Function ParseString() As String
 				out = out & ChrW(CLng("&H" & Mid$(js, jp, 4)))
 				jp = jp + 4
 			Case Else
-				Fail "ký tự thoát lạ"
+				Fail "bad escape"
 		End Select
 	Loop
 	ParseString = out
@@ -167,7 +167,7 @@ Private Function ParseNumber() As Double
 		If InStr("+-0123456789.eE", Mid$(js, jp, 1)) = 0 Then Exit Do
 		jp = jp + 1
 	Loop
-	If jp = start Then Fail "ký tự lạ"
+	If jp = start Then Fail "unexpected character"
 	ParseNumber = Val(Mid$(js, start, jp - start))
 End Function
 

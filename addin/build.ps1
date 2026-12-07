@@ -39,7 +39,7 @@ try {
 	$rels = $rels.Replace('</Relationships>', '<Relationship Id="rIdSiteUpdateUI" Type="http://schemas.microsoft.com/office/2006/relationships/ui/extensibility" Target="customUI/customUI.xml"/></Relationships>')
 	Write-Entry '_rels/.rels' $rels
 	$core = Read-Entry 'docProps/core.xml'
-	$title = '<dc:title>Site Update - nhập liệu công trường</dc:title><dc:description>Xuất dữ liệu cho app điện thoại và nhập cập nhật từ công trường.</dc:description>'
+	$title = '<dc:title>Site Update - site data entry</dc:title><dc:description>Export data for the phone app and import updates from site.</dc:description>'
 	if ($core -match '<dc:title>') { $core = $core -replace '<dc:title>.*?</dc:title>', '' }
 	$core = $core.Replace('</cp:coreProperties>', "$title</cp:coreProperties>")
 	Write-Entry 'docProps/core.xml' $core

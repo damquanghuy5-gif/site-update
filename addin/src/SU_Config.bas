@@ -15,17 +15,17 @@ Public Function LoadConfig(ByVal wb As Workbook) As Object
 	Set cfg = CreateObject("Scripting.Dictionary")
 	Set ws = FindConfigSheet(wb)
 	If ws Is Nothing Then
-		Err.Raise vbObjectError + 801, "Config", "File """ & wb.Name & """ chưa có sheet ""Cài đặt""." & vbLf & _
-			"Chép sheet Cài đặt từ file mẫu sang rồi sửa lại cho đúng các cột của file này."
+		Err.Raise vbObjectError + 801, "Config", "File """ & wb.Name & """ has no ""Settings"" sheet." & vbLf & _
+			"Copy the Settings sheet from the sample file, then adjust it to this file's columns."
 	End If
-	cfg.Add "project", FindValue(ws, "ten du an")
+	cfg.Add "project", FindValue(ws, "project name", "ten du an")
 	cfg.Add "tables", New Collection
 	cfg.Add "byId", CreateObject("Scripting.Dictionary")
 
-	rTables = FindMarker(ws, "bang")
-	rCols = FindMarker(ws, "cot")
-	If rTables = 0 Then errs.Add "Không thấy ô ""BẢNG"" ở cột A của sheet Cài đặt."
-	If rCols = 0 Then errs.Add "Không thấy ô ""CỘT"" ở cột A của sheet Cài đặt."
+	rTables = FindMarker(ws, "tables", "bang")
+	rCols = FindMarker(ws, "columns", "cot")
+	If rTables = 0 Then errs.Add "No ""TABLES"" cell found in column A of the Settings sheet."
+	If rCols = 0 Then errs.Add "No ""COLUMNS"" cell found in column A of the Settings sheet."
 	If errs.Count > 0 Then RaiseErrors errs
 
 	' --- khối BẢNG: dòng tiêu đề ngay dưới chữ BẢNG, dữ liệu từ dòng sau ---
@@ -34,7 +34,7 @@ Public Function LoadConfig(ByVal wb As Workbook) As Object
 		Set t = ReadTable(wb, ws, r, errs)
 		If Not t Is Nothing Then
 			If cfg("byId").Exists(t("id")) Then
-				errs.Add "Mã bảng """ & t("id") & """ bị trùng (Cài đặt dòng " & r & ")."
+				errs.Add "Table ID """ & t("id") & """ is used twice (Settings row " & r & ")."
 			Else
 				cfg("tables").Add t
 				cfg("byId").Add t("id"), t
@@ -42,7 +42,7 @@ Public Function LoadConfig(ByVal wb As Workbook) As Object
 		End If
 		r = r + 1
 	Loop
-	If cfg("tables").Count = 0 Then errs.Add "Khối BẢNG chưa có bảng nào."
+	If cfg("tables").Count = 0 Then errs.Add "The TABLES block has no tables."
 
 	' --- khối CỘT ---
 	r = rCols + 2
@@ -53,7 +53,7 @@ Public Function LoadConfig(ByVal wb As Workbook) As Object
 	For Each t In cfg("tables")
 		For Each f In t("fields")
 			If f("type") = "link" Then
-				If Not cfg("byId").Exists(f("link")) Then errs.Add "Cột """ & f("name") & """: không có bảng """ & f("link") & """ để chọn dòng."
+				If Not cfg("byId").Exists(f("link")) Then errs.Add "Column """ & f("name") & """: there is no table """ & f("link") & """ to pick rows from."
 			End If
 		Next
 	Next
@@ -66,12 +66,12 @@ Private Sub RaiseErrors(ByVal errs As Collection)
 	For Each e In errs
 		n = n + 1
 		If n > 12 Then
-			s = s & vbLf & "… và " & (errs.Count - 12) & " lỗi khác"
+			s = s & vbLf & "... and " & (errs.Count - 12) & " more"
 			Exit For
 		End If
 		s = s & vbLf & "• " & e
 	Next
-	Err.Raise vbObjectError + 802, "Config", "Sheet Cài đặt có lỗi:" & s
+	Err.Raise vbObjectError + 802, "Config", "The Settings sheet has errors:" & s
 End Sub
 
 Public Function FindConfigSheet(ByVal wb As Workbook) As Worksheet
@@ -85,20 +85,22 @@ Public Function FindConfigSheet(ByVal wb As Workbook) As Worksheet
 	Next
 End Function
 
-Private Function FindMarker(ByVal ws As Worksheet, ByVal word As String) As Long
-	Dim r As Long
+Private Function FindMarker(ByVal ws As Worksheet, ByVal word As String, ByVal alt As String) As Long
+	Dim r As Long, s As String
 	For r = 1 To 300
-		If Fold(ws.Cells(r, 1).Text) = word Then
+		s = Fold(ws.Cells(r, 1).Text)
+		If s = word Or s = alt Then
 			FindMarker = r
 			Exit Function
 		End If
 	Next
 End Function
 
-Private Function FindValue(ByVal ws As Worksheet, ByVal label As String) As String
-	Dim r As Long
+Private Function FindValue(ByVal ws As Worksheet, ByVal label As String, ByVal alt As String) As String
+	Dim r As Long, s As String
 	For r = 1 To 50
-		If Fold(ws.Cells(r, 1).Text) = label Then
+		s = Fold(ws.Cells(r, 1).Text)
+		If s = label Or s = alt Then
 			FindValue = Trim$(ws.Cells(r, 2).Text)
 			Exit Function
 		End If
@@ -109,7 +111,7 @@ End Function
 '                      G Cột ID | H Cột tên | I Cột lọc | J Cột phụ
 Private Function ReadTable(ByVal wb As Workbook, ByVal ws As Worksheet, ByVal r As Long, ByVal errs As Collection) As Object
 	Dim t As Object, sh As Worksheet, where As String, hdr As Object, item As Variant, col As Long
-	where = " (Cài đặt dòng " & r & ")"
+	where = " (Settings row " & r & ")"
 	Set t = CreateObject("Scripting.Dictionary")
 	t.Add "id", Trim$(ws.Cells(r, 1).Text)
 	t.Add "title", Trim$(ws.Cells(r, 2).Text)
@@ -119,17 +121,17 @@ Private Function ReadTable(ByVal wb As Workbook, ByVal ws As Worksheet, ByVal r 
 	Set sh = wb.Worksheets(t("sheetName"))
 	On Error GoTo 0
 	If sh Is Nothing Then
-		errs.Add "Bảng """ & t("id") & """: không có sheet """ & t("sheetName") & """" & where & "."
+		errs.Add "Table """ & t("id") & """: sheet """ & t("sheetName") & """ not found" & where & "."
 		Exit Function
 	End If
 	t.Add "sheet", sh
 	If Not IsNumeric(ws.Cells(r, 4).Value) Or Not IsNumeric(ws.Cells(r, 5).Value) Or IsEmpty(ws.Cells(r, 4).Value) Or IsEmpty(ws.Cells(r, 5).Value) Then
-		errs.Add "Bảng """ & t("id") & """: Dòng tiêu đề / Dòng dữ liệu đầu phải là số" & where & "."
+		errs.Add "Table """ & t("id") & """: Header row / First data row must be numbers" & where & "."
 		Exit Function
 	End If
 	t.Add "headerRow", CLng(ws.Cells(r, 4).Value)
 	t.Add "dataRow", CLng(ws.Cells(r, 5).Value)
-	If t("dataRow") <= t("headerRow") Then errs.Add "Bảng """ & t("id") & """: Dòng dữ liệu đầu phải nằm dưới Dòng tiêu đề" & where & "."
+	If t("dataRow") <= t("headerRow") Then errs.Add "Table """ & t("id") & """: First data row must be below the Header row" & where & "."
 	If InStr(Fold(ws.Cells(r, 6).Text), "them") > 0 Or InStr(Fold(ws.Cells(r, 6).Text), "append") > 0 Then
 		t.Add "kind", "append"
 	Else
@@ -143,13 +145,13 @@ Private Function ReadTable(ByVal wb As Workbook, ByVal ws As Worksheet, ByVal r 
 	Set hdr = HeaderMap(sh, t("headerRow"))
 	t.Add "headers", hdr
 	t.Add "idCol", HeaderCol(hdr, t("idHeader"))
-	If t("idCol") < 0 Then errs.Add "Bảng """ & t("id") & """: có 2 cột tên """ & t("idHeader") & """."
+	If t("idCol") < 0 Then errs.Add "Table """ & t("id") & """: two columns are named """ & t("idHeader") & """."
 	If Len(t("nameHeader")) = 0 Then
-		errs.Add "Bảng """ & t("id") & """: chưa ghi Cột tên" & where & "."
+		errs.Add "Table """ & t("id") & """: Name column is empty" & where & "."
 		t.Add "nameCol", 0
 	Else
 		col = HeaderCol(hdr, t("nameHeader"))
-		If col <= 0 Then errs.Add "Bảng """ & t("id") & """: không thấy cột """ & t("nameHeader") & """ ở dòng " & t("headerRow") & " sheet " & sh.Name & "."
+		If col <= 0 Then errs.Add "Table """ & t("id") & """: column """ & t("nameHeader") & """ not found in row " & t("headerRow") & " of sheet " & sh.Name & "."
 		t.Add "nameCol", col
 	End If
 	t.Add "filters", InfoColumns(t, ws.Cells(r, 9).Text, errs)
@@ -165,9 +167,9 @@ Private Function InfoColumns(ByVal t As Object, ByVal text As String, ByVal errs
 	For Each item In SplitList(text, ",")
 		col = HeaderCol(t("headers"), CStr(item))
 		If col = 0 Then
-			errs.Add "Bảng """ & t("id") & """: không thấy cột """ & item & """ ở dòng " & t("headerRow") & " sheet " & t("sheetName") & "."
+			errs.Add "Table """ & t("id") & """: column """ & item & """ not found in row " & t("headerRow") & " of sheet " & t("sheetName") & "."
 		ElseIf col < 0 Then
-			errs.Add "Bảng """ & t("id") & """: có 2 cột tên """ & item & """ (dùng tên khác)."
+			errs.Add "Table """ & t("id") & """: two columns are named """ & item & """ (use another column)."
 		Else
 			Set d = CreateObject("Scripting.Dictionary")
 			d.Add "name", CStr(item)
@@ -181,37 +183,37 @@ End Function
 ' Cột trong khối CỘT: A Mã bảng | B Tên cột | C Cột Excel | D Nhóm | E Kiểu | F Quyền | G Lựa chọn | H Bắt buộc
 Private Sub ReadField(ByVal cfg As Object, ByVal ws As Worksheet, ByVal r As Long, ByVal errs As Collection)
 	Dim t As Object, f As Object, tid As String, kind As String, letter As String, col As Long, where As String
-	where = " (Cài đặt dòng " & r & ")"
+	where = " (Settings row " & r & ")"
 	tid = Trim$(ws.Cells(r, 1).Text)
 	If Not cfg("byId").Exists(tid) Then
-		errs.Add "Mã bảng """ & tid & """ không có trong khối BẢNG" & where & "."
+		errs.Add "Table ID """ & tid & """ is not in the TABLES block" & where & "."
 		Exit Sub
 	End If
 	Set t = cfg("byId")(tid)
 	Set f = CreateObject("Scripting.Dictionary")
 	f.Add "name", Trim$(ws.Cells(r, 2).Text)
 	If Len(f("name")) = 0 Then
-		errs.Add "Thiếu Tên cột" & where & "."
+		errs.Add "Column name is missing" & where & "."
 		Exit Sub
 	End If
 	If t("fieldsByName").Exists(f("name")) Then
-		errs.Add "Cột """ & f("name") & """ khai báo 2 lần cho bảng " & tid & where & "."
+		errs.Add "Column """ & f("name") & """ is listed twice for table " & tid & where & "."
 		Exit Sub
 	End If
 	letter = UCase$(Trim$(ws.Cells(r, 3).Text))
 	If Len(letter) > 0 Then
 		If Not letter Like "[A-Z]" And Not letter Like "[A-Z][A-Z]" And Not letter Like "[A-Z][A-Z][A-Z]" Then
-			errs.Add "Cột Excel """ & letter & """ không hợp lệ" & where & "."
+			errs.Add "Excel column """ & letter & """ is not valid" & where & "."
 			Exit Sub
 		End If
 		col = t("sheet").Range(letter & "1").Column
 	Else
 		col = HeaderCol(t("headers"), f("name"))
 		If col = 0 Then
-			errs.Add "Bảng """ & tid & """: không thấy cột """ & f("name") & """ ở dòng " & t("headerRow") & " sheet " & t("sheetName") & where & "."
+			errs.Add "Table """ & tid & """: column """ & f("name") & """ not found in row " & t("headerRow") & " of sheet " & t("sheetName") & where & "."
 			Exit Sub
 		ElseIf col < 0 Then
-			errs.Add "Bảng """ & tid & """: có 2 cột tên """ & f("name") & """, ghi chữ cột vào ô Cột Excel" & where & "."
+			errs.Add "Table """ & tid & """: two columns are named """ & f("name") & """, put the column letter in Excel column" & where & "."
 			Exit Sub
 		End If
 	End If
@@ -231,15 +233,15 @@ Private Sub ReadField(ByVal cfg As Object, ByVal ws As Worksheet, ByVal r As Lon
 		Case "chon", "choice"
 			f.Add "type", "choice"
 		Case Else
-			If kind Like "dong:*" Or kind Like "row:*" Then
+			If kind Like "dong:*" Or kind Like "row:*" Or kind Like "link:*" Then
 				f.Add "type", "link"
 				f("link") = Trim$(Mid$(Trim$(ws.Cells(r, 5).Text), InStr(ws.Cells(r, 5).Text, ":") + 1))
 			Else
-				errs.Add "Kiểu """ & ws.Cells(r, 5).Text & """ không hiểu (Ngày, Dấu, Chữ, Số, Chọn, Dòng:<mã bảng>)" & where & "."
+				errs.Add "Unknown type """ & ws.Cells(r, 5).Text & """ (Date, Mark, Text, Number, Choice, Row:<table id>)" & where & "."
 				Exit Sub
 			End If
 	End Select
-	If InStr(Fold(ws.Cells(r, 6).Text), "xem") > 0 Or Fold(ws.Cells(r, 6).Text) = "view" Then
+	If InStr(Fold(ws.Cells(r, 6).Text), "xem") > 0 Or InStr(Fold(ws.Cells(r, 6).Text), "view") > 0 Then
 		f.Add "access", "view"
 	Else
 		f.Add "access", "input"
@@ -250,7 +252,7 @@ Private Sub ReadField(ByVal cfg As Object, ByVal ws As Worksheet, ByVal r As Lon
 		f("mark") = Trim$(ws.Cells(r, 7).Text)
 		If Len(f("mark")) = 0 Then f("mark") = "o"
 	End If
-	If f("type") = "choice" And f("options").Count = 0 Then errs.Add "Cột """ & f("name") & """ kiểu Chọn nhưng chưa có Lựa chọn (cách nhau bởi ;)" & where & "."
+	If f("type") = "choice" And f("options").Count = 0 Then errs.Add "Column """ & f("name") & """ is type Choice but has no Options (separated by ;)" & where & "."
 	f.Add "required", Len(Trim$(ws.Cells(r, 8).Text)) > 0
 	t("fields").Add f
 	t("fieldsByName").Add f("name"), f
