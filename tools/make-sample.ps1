@@ -120,15 +120,26 @@ try {
 	for ($c = 0; $c -lt $pw.Count; $c++) { $pd.Columns($c + 1).ColumnWidth = $pw[$c] }
 
 	# ---------- Settings ----------
+	# Bố cục: TABLES ở dòng 5 (5 ô bảng: 7–11), COLUMNS ở dòng 13 (ô cột: 15–80).
+	# Màu: vàng = phải khớp file của bạn, trắng = tùy chọn, xám = thường để nguyên.
+	# Mỗi ô có ghi chú hiện khi chọn (Data Validation input message), ô Type/Access... là danh sách chọn.
+	# Cột Status (K cho TABLES, I cho COLUMNS) tự kiểm tra bằng công thức; cột phụ M:R bị ẩn.
+	# Add-in chỉ đọc A–J (TABLES) và A–H (COLUMNS) nên các cột thêm không ảnh hưởng.
+	$T0 = 7; $T1 = 11; $C0 = 15; $C1 = 80
+	$YELLOW = 0xCCF2FF; $GREY = 0xEDEDED; $HEAD = 0xD3EAD9
 	$cfg.Cells.Font.Name = 'Calibri'; $cfg.Cells.Font.Size = 11
 	$cfg.Range('A1').Value2 = 'SITE UPDATE SETTINGS (read by the Site Update add-in)'; $cfg.Range('A1').Font.Bold = $true; $cfg.Range('A1').Font.Size = 13
-	$cfg.Range('A3').Value2 = 'Project name'; $cfg.Range('B3').Formula = "=Installation!C3"
+	Set-Row $cfg 2 1 @('Legend:', 'Must match your file', 'Optional', 'Usually leave as is', 'Status = live check: ✔ OK, ✘ fix this row. Click a cell to see what it means.')
+	$cfg.Range('B2').Interior.Color = $YELLOW; $cfg.Range('D2').Interior.Color = $GREY
+	$cfg.Range('B2:D2').Borders.LineStyle = 1; $cfg.Range('B2:D2').HorizontalAlignment = -4108
+	$cfg.Range('A2:E2').Font.Size = 9; $cfg.Range('A2').Font.Italic = $true; $cfg.Range('E2').Font.Color = 0x606060
+	$cfg.Range('A3').Value2 = 'Project name'; $cfg.Range('B3').Formula = "=Installation!C3"; $cfg.Range('B3').Interior.Color = $YELLOW
 	$cfg.Range('A5').Value2 = 'TABLES'
-	Set-Row $cfg 6 1 @('Table ID', 'Title', 'Sheet', 'Header row', 'First data row', 'Table type', 'ID column', 'Name column', 'Filter columns', 'Info columns')
+	Set-Row $cfg 6 1 @('Table ID', 'Title', 'Sheet', 'Header row', 'First data row', 'Table type', 'ID column', 'Name column', 'Filter columns', 'Info columns', 'Status')
 	Set-Row $cfg 7 1 @('panels', 'Panels', 'Installation', 9, 12, 'Fixed', 'ID', 'PANEL NAME NEW', 'GROUP, FLOOR, LOCATION', 'PANEL NAME OLD, PANEL TYPE, DESCRIPTION')
 	Set-Row $cfg 8 1 @('pending', 'Pending', 'Pending', 3, 4, 'Append', 'ID', 'DESCRIPTION', 'STATUS, CATEGORY', 'PANEL, RESPONSIBLE')
-	$cfg.Range('A11').Value2 = 'COLUMNS'
-	Set-Row $cfg 12 1 @('Table ID', 'Column name', 'Excel column', 'Group', 'Type', 'Access', 'Options', 'Required')
+	$cfg.Range('A13').Value2 = 'COLUMNS'
+	Set-Row $cfg 14 1 @('Table ID', 'Column name', 'Excel column', 'Group', 'Type', 'Access', 'Options', 'Required', 'Status')
 	$cols = @(
 		@('panels', 'Inspection report', '', 'Initial', 'Mark', 'Input', 'O'),
 		@('panels', 'DELIVERY STATUS', '', 'Initial', 'Mark', 'Input', 'o'),
@@ -160,13 +171,101 @@ try {
 		@('pending', 'CLOSED DATE', '', '', 'Date', 'Input', ''),
 		@('pending', 'DAYS OPEN', '', '', 'Number', 'View only', ''),
 		@('pending', 'REMARK', '', '', 'Text', 'Input', ''))
-	for ($i = 0; $i -lt $cols.Count; $i++) { Set-Row $cfg (13 + $i) 1 $cols[$i] }
-	$cfg.Range('A5,A11').Font.Bold = $true; $cfg.Range('A5,A11').Font.Color = 0x6E760F
-	$cfg.Range('A6:J6,A12:H12').Font.Bold = $true; $cfg.Range('A6:J6,A12:H12').Interior.Color = 0xD3EAD9
-	$cfg.Range('A6:J8').Borders.LineStyle = 1; $cfg.Range("A12:H$(12 + $cols.Count)").Borders.LineStyle = 1
-	$cw = @(10, 28, 12, 14, 16, 12, 10, 18, 26, 40)
+	for ($i = 0; $i -lt $cols.Count; $i++) { Set-Row $cfg ($C0 + $i) 1 $cols[$i] }
+
+	# --- màu, viền ---
+	$cfg.Range('A5,A13').Font.Bold = $true; $cfg.Range('A5,A13').Font.Color = 0x6E760F
+	$cfg.Range('A6:K6,A14:I14').Font.Bold = $true; $cfg.Range('A6:K6,A14:I14').Interior.Color = $HEAD
+	$cfg.Range("C${T0}:F$T1,H${T0}:J$T1,B${C0}:B$C1,E${C0}:G$C1").Interior.Color = $YELLOW
+	$cfg.Range("A${T0}:A$T1,G${T0}:G$T1,C${C0}:C$C1").Interior.Color = $GREY
+	$cfg.Range("A${T0}:K$T1").Borders.LineStyle = 1; $cfg.Range("A${C0}:I$C1").Borders.LineStyle = 1
+	$cfg.Range("A6:K$T1,A14:I$C1").Borders.LineStyle = 1
+	$cfg.Range("K${T0}:K$T1,I${C0}:I$C1").Font.Size = 10
+	$cw = @(10, 28, 12, 12, 13, 11, 18, 18, 40, 40, 40)
 	for ($c = 0; $c -lt $cw.Count; $c++) { $cfg.Columns($c + 1).ColumnWidth = $cw[$c] }
-	$cfg.Range('B6:J6').WrapText = $true
+	$cfg.Range('B6:K6').WrapText = $true
+	$cfg.Range('B12').Value2 = '(keep row 12 empty: TABLES ends at the first empty Table ID)'
+	$cfg.Range('B12').Font.Size = 8; $cfg.Range('B12').Font.Color = 0xA0A0A0
+
+	# --- ghi chú khi chọn ô, danh sách chọn ---
+	function Set-Hint([string]$addr, [string]$title, [string]$msg, [string]$list = '', [int]$style = 1) {
+		$v = $cfg.Range($addr).Validation; $v.Delete()
+		if ($list) { $v.Add(3, $style, 1, $list) } else { $v.Add(0) }
+		$v.IgnoreBlank = $true; $v.InCellDropdown = $true
+		$v.InputTitle = $title; $v.InputMessage = $msg; $v.ShowInput = $true
+		$v.ErrorTitle = 'Site Update'; $v.ErrorMessage = 'Pick a value from the list.'
+	}
+	Set-Hint 'B3' 'Project name' 'Used in the export file name, and to warn when an update file comes from another project. Can be a formula.'
+	$tr = { param($c) "$c${T0}:$c$T1" }
+	Set-Hint (& $tr 'A') 'Table ID' 'Short code, no spaces (e.g. panels). COLUMNS rows use it. Do not change it once phones have data. No empty rows between tables.'
+	Set-Hint (& $tr 'B') 'Title' 'Name shown on the phone.'
+	Set-Hint (& $tr 'C') 'Sheet' 'Sheet name in this file, exactly as on the sheet tab.'
+	Set-Hint (& $tr 'D') 'Header row' 'Row number holding the column titles (e.g. the row with PANEL NAME NEW, Put in position...).'
+	Set-Hint (& $tr 'E') 'First data row' 'Row number of the first panel / item, below the header row.'
+	Set-Hint (& $tr 'F') 'Table type' 'Fixed = phone edits existing rows only. Append = phone may also add new rows (e.g. Pending).' 'Fixed,Append'
+	Set-Hint (& $tr 'G') 'ID column' 'Leave as ID. The add-in creates this hidden column on the first export. Never edit it by hand.'
+	Set-Hint (& $tr 'H') 'Name column' 'Title of the column holding the row name (e.g. the panel name). Shown in bold on the phone.'
+	Set-Hint (& $tr 'I') 'Filter columns' 'Optional. Column titles to filter by on the phone, separated by commas.'
+	Set-Hint (& $tr 'J') 'Info columns' 'Optional. Column titles shown under the name on the phone, separated by commas.'
+	Set-Hint (& $tr 'K') 'Status' 'Live check (formula, do not type here). Press Check Settings on the Site Update tab for the final check, including Filter / Info columns.'
+	$cr = { param($c) "$c${C0}:$c$C1" }
+	Set-Hint (& $cr 'A') 'Table ID' 'Which table this column belongs to (a Table ID from the TABLES block). No empty rows in the middle of the list.' "=`$A`$${T0}:`$A`$$T1"
+	Set-Hint (& $cr 'B') 'Column name' 'Column title exactly as in the header row; a line break inside the cell counts as one space. Tip: copy it from the sheet.'
+	Set-Hint (& $cr 'C') 'Excel column' 'Leave empty. Only put a column letter (e.g. AB) when two columns have the same title.'
+	Set-Hint (& $cr 'D') 'Group' 'Optional. Groups the steps on the phone (e.g. INSTALLATION, SAT, ENERGIZING).'
+	Set-Hint (& $cr 'E') 'Type' 'Date | Mark (done mark, see Options) | Text | Number | Choice (list in Options) | Row:<table id> = pick a row of another table.' 'Date,Mark,Text,Number,Choice,Row:panels,Row:pending' 3
+	Set-Hint (& $cr 'F') 'Access' 'Input = phone can edit. View only = shown on the phone, never written back. Use View only for formula columns.' 'Input,View only'
+	Set-Hint (& $cr 'G') 'Options' 'Mark: value written when done (default o). Choice: values separated by ; (e.g. Open;Closed). Otherwise empty.'
+	Set-Hint (& $cr 'H') 'Required' 'x = must not be empty when the phone adds a new row.' 'x'
+	Set-Hint (& $cr 'I') 'Status' 'Live check (formula, do not type here). Press Check Settings on the Site Update tab for the final check.'
+
+	# --- cột Status: công thức tự kiểm tra; cột phụ M:R ẩn ---
+	# Chuẩn hóa tiêu đề giống add-in (bỏ xuống dòng, gộp khoảng trắng, không phân biệt hoa thường).
+	$norm = 'TRIM(SUBSTITUTE(SUBSTITUTE(INDIRECT("''"&{S}&"''!A"&{H}&":ZZ"&{H}),CHAR(10)," "),CHAR(13)," "))'
+	$hdrCols = 'COLUMN(INDIRECT("''"&{S}&"''!A"&{H}&":ZZ"&{H}))'
+	function F([string]$tpl, [int]$r) { $tpl.Replace('#', "$r") }
+	$tNorm = $norm.Replace('{S}', '$C#').Replace('{H}', '$D#')
+	$tCols = $hdrCols.Replace('{S}', '$C#').Replace('{H}', '$D#')
+	$tm = '=IF($A#="","",ISREF(INDIRECT("''"&$C#&"''!A1")))'
+	$tn = "=IF(M#<>TRUE,`"`",IFERROR(SUMPRODUCT(--($tNorm=TRIM(`$H#))),-1))"
+	$to = "=IF(N(N#)<>1,`"`",SUMPRODUCT(($tNorm=TRIM(`$H#))*$tCols))"
+	$tp = '=IF(O#="","",COUNTA(INDIRECT(ADDRESS($E#,O#,1,1,$C#)&":"&ADDRESS(5000,O#,1,1))))'
+	$tk = '=IF($A#="","",IF(COUNTIF($A$' + $T0 + ':$A#,$A#)>1,"✘ Table ID used twice",IF($C#="","✘ Fill in Sheet",IF(M#<>TRUE,"✘ No sheet named """&$C#&"""",' +
+		'IF(OR(NOT(ISNUMBER($D#)),NOT(ISNUMBER($E#))),"✘ Header row / First data row must be numbers",IF($E#<=$D#,"✘ First data row must be below Header row",' +
+		'IF($H#="","✘ Fill in Name column",IF(N#<1,"✘ Name column not found in row "&$D#&" of "&$C#,IF(N#>1,"✘ Two columns named """&$H#&"""",' +
+		'"✔ "&P#&" rows, name in column "&SUBSTITUTE(ADDRESS(1,O#,4),"1",""))))))))))'
+	for ($r = $T0; $r -le $T1; $r++) {
+		$cfg.Cells($r, 13).Formula = F $tm $r; $cfg.Cells($r, 14).Formula = F $tn $r; $cfg.Cells($r, 15).Formula = F $to $r
+		$cfg.Cells($r, 16).Formula = F $tp $r; $cfg.Cells($r, 11).Formula = F $tk $r
+	}
+	$cNorm = $norm.Replace('{S}', 'N#').Replace('{H}', 'O#')
+	$cCols = $hdrCols.Replace('{S}', 'N#').Replace('{H}', 'O#')
+	$cm = '=IF($A#="","",IFERROR(IF(MATCH($A#,$A:$A,0)<MATCH("COLUMNS",$A:$A,0),MATCH($A#,$A:$A,0),0),0))'
+	$cn = '=IF(N(M#)=0,"",INDEX($C:$C,M#))'
+	$co = '=IF(N(M#)=0,"",INDEX($D:$D,M#))'
+	$cp = "=IF(OR(N#=`"`",`$B#=`"`",`$C#<>`"`"),`"`",IFERROR(SUMPRODUCT(--($cNorm=TRIM(`$B#))),-1))"
+	$cq = "=IF(`$C#<>`"`",IFERROR(COLUMN(INDIRECT(`$C#&`"1`")),0),IF(N(P#)<>1,`"`",SUMPRODUCT(($cNorm=TRIM(`$B#))*$cCols)))"
+	$cr2 = '=IF(N(Q#)<=0,"",IFERROR(ISFORMULA(INDIRECT(ADDRESS(INDEX($E:$E,M#),Q#,1,1,N#))),FALSE))'
+	$ck = '=IF(AND($A#="",$B#=""),"",IF(N(M#)=0,"✘ Table ID not in the TABLES block",IF($B#="","✘ Fill in Column name",' +
+		'IF(AND($C#<>"",OR(N(Q#)=0,ISNUMBER(-RIGHT($C#,1)))),"✘ Excel column: letters only (e.g. AB)",IF(AND($C#="",N(P#)<0),"✘ Fix this table''s row in TABLES first",' +
+		'IF(AND($C#="",N(P#)=0),"✘ Not found in row "&O#&" of "&N#,IF(AND($C#="",N(P#)>1),"✘ Two columns with this title: fill in Excel column",' +
+		'IF(NOT(OR($E#="Date",$E#="Mark",$E#="Text",$E#="Number",$E#="Choice",LEFT($E#,4)="Row:")),"✘ Type: pick one from the list",' +
+		'IF(AND($E#="Choice",$G#=""),"✘ Choice needs Options (a;b;c)",IF(AND(LEFT($E#,4)="Row:",ISNA(MATCH(TRIM(MID($E#,5,99)),$A$' + $T0 + ':$A$' + $T1 + ',0))),"✘ No table """&TRIM(MID($E#,5,99))&"""",' +
+		'IF(NOT(OR($F#="Input",$F#="View only")),"✘ Access: Input or View only",IF(AND(R#=TRUE,$F#="Input"),"⚠ Column has formulas: set Access to View only",' +
+		'"✔ Column "&SUBSTITUTE(ADDRESS(1,Q#,4),"1","")))))))))))))'
+	for ($r = $C0; $r -le $C1; $r++) {
+		$cfg.Cells($r, 13).Formula = F $cm $r; $cfg.Cells($r, 14).Formula = F $cn $r; $cfg.Cells($r, 15).Formula = F $co $r
+		$cfg.Cells($r, 16).Formula = F $cp $r; $cfg.Cells($r, 17).Formula = F $cq $r; $cfg.Cells($r, 18).Formula = F $cr2 $r
+		$cfg.Cells($r, 9).Formula = F $ck $r
+	}
+	$cfg.Range('M:R').EntireColumn.Hidden = $true
+	foreach ($area in @(@("K${T0}:K$T1", "`$K$T0"), @("I${C0}:I$C1", "`$I$C0"))) {
+		foreach ($rule in @(@('✔', 0x2E7D32), @('✘', 0x1C1CC6), @('⚠', 0x0066CC))) {
+			$fc = $cfg.Range($area[0]).FormatConditions.Add(2, [Type]::Missing, "=LEFT($($area[1]),1)=`"$($rule[0])`"")
+			$fc.Font.Color = $rule[1]
+		}
+	}
+	$cfg.Range("K${T0}:K$T1,I${C0}:I$C1").Font.Bold = $true
 
 	$ws.Activate()
 	if (Test-Path $Out) { Remove-Item $Out }

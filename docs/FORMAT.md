@@ -33,6 +33,12 @@ panels   | Delivery status |              | Initial      | Mark | Input  | o    
 - **Access**: `Input` or `View only` (exports the displayed value, formula results included; never written back).
 - **Required**: `x` = must not be empty when adding a new row.
 
+The sample Settings sheet (`samples/sample_project.xlsx`) also helps you fill it in: yellow cells must match your
+file, white cells are optional, grey cells are usually left as is; clicking a cell shows what it means; Type / Access /
+Table type are drop-down lists; and a **Status** column (K for TABLES, I for COLUMNS, formulas with hidden helper
+columns M:R) shows ✔ or ✘ with the reason as you type. The add-in ignores these extra columns. Copy the whole sheet
+into your project file (right-click the tab → Move or Copy → Create a copy). **Check Settings** stays the final check.
+
 Data ends at the last row with text in the *Name column* (Fixed tables) or in the *ID column* / an Input column
 (Append tables).
 
