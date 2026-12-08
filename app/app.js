@@ -101,6 +101,7 @@ function renderRoute() {
 	if (!state.user || p[0] === 'name') return renderName();
 	if (p[0] === 'send') return renderSend();
 	if (p[0] === 'history') return renderHistory();
+	if (p[0] === 'saved') return renderSaved(Number(p[1] || 0));
 	if (p[0] === 't' && S.table(state, p[1])) {
 		const t = S.table(state, p[1]);
 		if (p[2] === 'new') return renderNewRow(t);
@@ -437,31 +438,59 @@ async function sendBatch() {
 	if (!how) return;
 	S.markSent(state, b);
 	save();
-	toast(how === 'shared' ? 'Update file sent.' : 'Update file saved to Downloads, please send that file.');
+	if (how === 'downloaded') return replace('#/saved');
+	toast('Update file sent.');
 	replace('#/');
 }
 
-/** Chia sẻ file (Zalo, email…). Máy không chia sẻ được file .json thì thử .txt, cuối cùng là tải về. */
+/** Lỗi lần chia sẻ gần nhất (hiện trên màn "đã lưu vào Download" để chẩn đoán). */
+let shareError = '';
+
+/**
+ * Chia sẻ file (Drive, Zalo, email…). Gửi dạng .txt và chỉ thử MỘT lần: Chrome Android không cho chia sẻ .json,
+ * và sau một lần share() bị từ chối thì lần thử thứ hai mất "cử chỉ người dùng" nên cũng hỏng. Add-in đọc được .txt.
+ * Không chia sẻ được thì tải về thư mục Download.
+ */
 async function shareFile(name, text) {
-	const tries = [new File([text], name, { type: 'application/json' }), new File([text], name.replace(/\.json$/, '.txt'), { type: 'text/plain' })];
-	for (const file of tries) {
-		if (navigator.canShare?.({ files: [file] })) {
-			try {
-				await navigator.share({ files: [file], title: file.name });
-				return 'shared';
-			} catch (err) {
-				if (err.name === 'AbortError') return null; // người dùng đóng bảng chia sẻ
-			}
+	const fname = name.replace(/\.json$/, '.txt');
+	const file = new File([text], fname, { type: 'text/plain' });
+	shareError = '';
+	if (navigator.canShare?.({ files: [file] })) {
+		try {
+			await navigator.share({ files: [file] });
+			return 'shared';
+		} catch (err) {
+			if (err.name === 'AbortError') return null; // người dùng đóng bảng chia sẻ
+			shareError = `${err.name}: ${err.message}`;
 		}
+	} else {
+		shareError = navigator.share ? 'This browser cannot share files' : 'This browser has no share panel';
 	}
 	const a = document.createElement('a');
-	a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-	a.download = name;
+	a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+	a.download = fname;
 	document.body.append(a);
 	a.click();
 	a.remove();
 	setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 	return 'downloaded';
+}
+
+// ---------- màn hình: file đã lưu vào Download (không mở được bảng chia sẻ) ----------
+
+function renderSaved(i) {
+	const h = state.history[i] || state.history[0];
+	const fname = h ? h.name.replace(/\.json$/, '.txt') : '';
+	app.innerHTML = `${bar('Saved to Download', '#/')}
+	<div class="page">
+		<div class="card info"><p>The phone did not open the share panel, so the update file was saved to the
+			<b>Download</b> folder instead:</p><p><b>${esc(fname)}</b></p></div>
+		<button class="btn primary big" data-act="resend" data-i="${state.history.indexOf(h)}">Try sharing again</button>
+		<p class="hint">Or send it yourself: open the <b>Google Drive</b> app → <b>＋</b> → <b>Upload</b> → Download →
+			pick the file, then move it into the <b>from-phone</b> folder. (Zalo works too: attach the file from Download.)</p>
+		${shareError ? `<p class="hint small">Reason: ${esc(shareError)}</p>` : ''}
+		<button class="btn" data-act="nav" data-to="#/">Done</button>
+	</div>`;
 }
 
 // ---------- màn hình: phiếu đã gửi ----------
@@ -568,7 +597,11 @@ app.addEventListener('click', (e) => {
 			return replace('#/');
 		case 'resend': {
 			const h = state.history[Number(el.dataset.i)];
-			return shareFile(h.name, h.text).then((how) => how && toast('Update file sent again.'));
+			return shareFile(h.name, h.text).then((how) => {
+				if (how === 'downloaded') return location.hash.startsWith('#/saved') ? renderSaved(Number(el.dataset.i)) : go(`#/saved/${el.dataset.i}`);
+				if (how && location.hash.startsWith('#/saved')) replace('#/');
+				if (how) toast('Update file sent again.');
+			});
 		}
 	}
 });
