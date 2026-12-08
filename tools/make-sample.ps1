@@ -123,7 +123,7 @@ try {
 	# Bố cục: TABLES ở dòng 5 (5 ô bảng: 7–11), COLUMNS ở dòng 13 (ô cột: 15–80).
 	# Màu: vàng = phải khớp file của bạn, trắng = tùy chọn, xám = thường để nguyên.
 	# Mỗi ô có ghi chú hiện khi chọn (Data Validation input message), ô Type/Access... là danh sách chọn.
-	# Cột Status (K cho TABLES, I cho COLUMNS) tự kiểm tra bằng công thức; cột phụ M:R bị ẩn.
+	# Cột Status (K cho TABLES, I cho COLUMNS) tự kiểm tra bằng công thức (mỗi ô tự đủ, không cột phụ).
 	# Add-in chỉ đọc A–J (TABLES) và A–H (COLUMNS) nên các cột thêm không ảnh hưởng.
 	$T0 = 7; $T1 = 11; $C0 = 15; $C1 = 80
 	$YELLOW = 0xCCF2FF; $GREY = 0xEDEDED; $HEAD = 0xD3EAD9
@@ -219,46 +219,52 @@ try {
 	Set-Hint (& $cr 'H') 'Required' 'x = must not be empty when the phone adds a new row.' 'x'
 	Set-Hint (& $cr 'I') 'Status' 'Live check (formula, do not type here). Press Check Settings on the Site Update tab for the final check.'
 
-	# --- cột Status: công thức tự kiểm tra; cột phụ M:R ẩn ---
+	# --- cột Status: công thức tự kiểm tra, mỗi ô tự đủ (không cột phụ) để chép sang dòng chèn thêm vẫn đúng ---
 	# Chuẩn hóa tiêu đề giống add-in (bỏ xuống dòng, gộp khoảng trắng, không phân biệt hoa thường).
-	$norm = 'TRIM(SUBSTITUTE(SUBSTITUTE(INDIRECT("''"&{S}&"''!A"&{H}&":ZZ"&{H}),CHAR(10)," "),CHAR(13)," "))'
-	$hdrCols = 'COLUMN(INDIRECT("''"&{S}&"''!A"&{H}&":ZZ"&{H}))'
-	function F([string]$tpl, [int]$r) { $tpl.Replace('#', "$r") }
-	$tNorm = $norm.Replace('{S}', '$C#').Replace('{H}', '$D#')
-	$tCols = $hdrCols.Replace('{S}', '$C#').Replace('{H}', '$D#')
-	$tm = '=IF($A#="","",ISREF(INDIRECT("''"&$C#&"''!A1")))'
-	$tn = "=IF(M#<>TRUE,`"`",IFERROR(SUMPRODUCT(--($tNorm=TRIM(`$H#))),-1))"
-	$to = "=IF(N(N#)<>1,`"`",SUMPRODUCT(($tNorm=TRIM(`$H#))*$tCols))"
-	$tp = '=IF(O#="","",COUNTA(INDIRECT(ADDRESS($E#,O#,1,1,$C#)&":"&ADDRESS(5000,O#,1,1))))'
-	$tk = '=IF($A#="","",IF(COUNTIF($A$' + $T0 + ':$A#,$A#)>1,"✘ Table ID used twice",IF($C#="","✘ Fill in Sheet",IF(M#<>TRUE,"✘ No sheet named """&$C#&"""",' +
-		'IF(OR(NOT(ISNUMBER($D#)),NOT(ISNUMBER($E#))),"✘ Header row / First data row must be numbers",IF($E#<=$D#,"✘ First data row must be below Header row",' +
-		'IF($H#="","✘ Fill in Name column",IF(N#<1,"✘ Name column not found in row "&$D#&" of "&$C#,IF(N#>1,"✘ Two columns named """&$H#&"""",' +
-		'"✔ "&P#&" rows, name in column "&SUBSTITUTE(ADDRESS(1,O#,4),"1",""))))))))))'
-	for ($r = $T0; $r -le $T1; $r++) {
-		$cfg.Cells($r, 13).Formula = F $tm $r; $cfg.Cells($r, 14).Formula = F $tn $r; $cfg.Cells($r, 15).Formula = F $to $r
-		$cfg.Cells($r, 16).Formula = F $tp $r; $cfg.Cells($r, 11).Formula = F $tk $r
+	function Sub-All([string]$s, [hashtable]$map) {
+		# thay lần lượt theo thứ tự khóa dài trước để không thay nhầm khóa con
+		foreach ($k in ($map.Keys | Sort-Object Length -Descending)) { $s = $s.Replace($k, $map[$k]) }
+		$s
 	}
-	$cNorm = $norm.Replace('{S}', 'N#').Replace('{H}', 'O#')
-	$cCols = $hdrCols.Replace('{S}', 'N#').Replace('{H}', 'O#')
-	$cm = '=IF($A#="","",IFERROR(IF(MATCH($A#,$A:$A,0)<MATCH("COLUMNS",$A:$A,0),MATCH($A#,$A:$A,0),0),0))'
-	$cn = '=IF(N(M#)=0,"",INDEX($C:$C,M#))'
-	$co = '=IF(N(M#)=0,"",INDEX($D:$D,M#))'
-	$cp = "=IF(OR(N#=`"`",`$B#=`"`",`$C#<>`"`"),`"`",IFERROR(SUMPRODUCT(--($cNorm=TRIM(`$B#))),-1))"
-	$cq = "=IF(`$C#<>`"`",IFERROR(COLUMN(INDIRECT(`$C#&`"1`")),0),IF(N(P#)<>1,`"`",SUMPRODUCT(($cNorm=TRIM(`$B#))*$cCols)))"
-	$cr2 = '=IF(N(Q#)<=0,"",IFERROR(ISFORMULA(INDIRECT(ADDRESS(INDEX($E:$E,M#),Q#,1,1,N#))),FALSE))'
-	$ck = '=IF(AND($A#="",$B#=""),"",IF(N(M#)=0,"✘ Table ID not in the TABLES block",IF($B#="","✘ Fill in Column name",' +
-		'IF(AND($C#<>"",OR(N(Q#)=0,ISNUMBER(-RIGHT($C#,1)))),"✘ Excel column: letters only (e.g. AB)",IF(AND($C#="",N(P#)<0),"✘ Fix this table''s row in TABLES first",' +
-		'IF(AND($C#="",N(P#)=0),"✘ Not found in row "&O#&" of "&N#,IF(AND($C#="",N(P#)>1),"✘ Two columns with this title: fill in Excel column",' +
+	function F([string]$tpl, [int]$r) { $tpl.Replace('#', "$r") }
+	# TABLES
+	$t = @{}
+	$t['{HDR}'] = 'INDIRECT("''"&$C#&"''!A"&$D#&":ZZ"&$D#)'
+	$t['{NORM}'] = 'TRIM(SUBSTITUTE(SUBSTITUTE({HDR},CHAR(10)," "),CHAR(13)," "))'
+	$tCnt = Sub-All (Sub-All 'IFERROR(SUMPRODUCT(--({NORM}=TRIM($H#))),-1)' $t) $t
+	$tCol = Sub-All (Sub-All 'SUMPRODUCT(({NORM}=TRIM($H#))*COLUMN({HDR}))' $t) $t
+	$tRows = "COUNTA(INDIRECT(ADDRESS(`$E#,$tCol,1,1,`$C#)&`":`"&ADDRESS(5000,$tCol,1,1)))"
+	$tk = '=IF($A#="","",IF(COUNTIF($A$' + $T0 + ':$A#,$A#)>1,"✘ Table ID used twice",IF($C#="","✘ Fill in Sheet",' +
+		'IF(NOT(ISREF(INDIRECT("''"&$C#&"''!A1"))),"✘ No sheet named """&$C#&"""",' +
+		'IF(OR(NOT(ISNUMBER($D#)),NOT(ISNUMBER($E#))),"✘ Header row / First data row must be numbers",IF($E#<=$D#,"✘ First data row must be below Header row",' +
+		'IF($H#="","✘ Fill in Name column",IF({CNT}<1,"✘ Name column not found in row "&$D#&" of "&$C#,IF({CNT}>1,"✘ Two columns named """&$H#&"""",' +
+		'"✔ "&{ROWS}&" rows, name in column "&SUBSTITUTE(ADDRESS(1,{COL},4),"1",""))))))))))'
+	$tk = $tk.Replace('{CNT}', $tCnt).Replace('{ROWS}', $tRows).Replace('{COL}', $tCol)
+	for ($r = $T0; $r -le $T1; $r++) { $cfg.Cells($r, 11).Formula = F $tk $r }
+	# COLUMNS: dòng của bảng trong khối TABLES = lần xuất hiện đầu tiên của Table ID ở cột A, phải nằm trên chữ COLUMNS
+	$c = @{}
+	$c['{TR}'] = 'IFERROR(IF(MATCH($A#,$A:$A,0)<MATCH("COLUMNS",$A:$A,0),MATCH($A#,$A:$A,0),0),0)'
+	$c['{SH}'] = 'INDEX($C:$C,{TR})'
+	$c['{HR}'] = 'INDEX($D:$D,{TR})'
+	$c['{HDR}'] = 'INDIRECT("''"&{SH}&"''!A"&{HR}&":ZZ"&{HR})'
+	$c['{NORM}'] = 'TRIM(SUBSTITUTE(SUBSTITUTE({HDR},CHAR(10)," "),CHAR(13)," "))'
+	$c['{CNT}'] = 'IFERROR(SUMPRODUCT(--({NORM}=TRIM($B#))),-1)'
+	$c['{COLX}'] = 'IF($C#<>"",IFERROR(COLUMN(INDIRECT($C#&"1")),0),IFERROR(SUMPRODUCT(({NORM}=TRIM($B#))*COLUMN({HDR})),0))'
+	$c['{ISF}'] = 'IFERROR(ISFORMULA(INDIRECT(ADDRESS(INDEX($E:$E,{TR}),{COLX},1,1,{SH}))),FALSE)'
+	$c['{LOC}'] = 'IF($C#<>"",IF(OR({COLX}=0,ISNUMBER(-RIGHT($C#,1))),"✘ Excel column: letters only (e.g. AB)",""),' +
+		'IF({CNT}<0,"✘ Fix this table''s row in TABLES first",IF({CNT}=0,"✘ Not found in row "&{HR}&" of "&{SH},' +
+		'IF({CNT}>1,"✘ Two columns with this title: fill in Excel column",""))))'
+	$ck = '=IF(AND($A#="",$B#=""),"",IF({TR}=0,"✘ Table ID not in the TABLES block",IF($B#="","✘ Fill in Column name",' +
+		'IF({LOC}<>"",{LOC},' +
 		'IF(NOT(OR($E#="Date",$E#="Mark",$E#="Text",$E#="Number",$E#="Choice",LEFT($E#,4)="Row:")),"✘ Type: pick one from the list",' +
 		'IF(AND($E#="Choice",$G#=""),"✘ Choice needs Options (a;b;c)",IF(AND(LEFT($E#,4)="Row:",ISNA(MATCH(TRIM(MID($E#,5,99)),$A$' + $T0 + ':$A$' + $T1 + ',0))),"✘ No table """&TRIM(MID($E#,5,99))&"""",' +
-		'IF(NOT(OR($F#="Input",$F#="View only")),"✘ Access: Input or View only",IF(AND(R#=TRUE,$F#="Input"),"⚠ Column has formulas: set Access to View only",' +
-		'"✔ Column "&SUBSTITUTE(ADDRESS(1,Q#,4),"1","")))))))))))))'
-	for ($r = $C0; $r -le $C1; $r++) {
-		$cfg.Cells($r, 13).Formula = F $cm $r; $cfg.Cells($r, 14).Formula = F $cn $r; $cfg.Cells($r, 15).Formula = F $co $r
-		$cfg.Cells($r, 16).Formula = F $cp $r; $cfg.Cells($r, 17).Formula = F $cq $r; $cfg.Cells($r, 18).Formula = F $cr2 $r
-		$cfg.Cells($r, 9).Formula = F $ck $r
-	}
-	$cfg.Range('M:R').EntireColumn.Hidden = $true
+		'IF(NOT(OR($F#="Input",$F#="View only")),"✘ Access: Input or View only",IF(AND({ISF},$F#="Input"),"⚠ Column has formulas: set Access to View only",' +
+		'"✔ Column "&SUBSTITUTE(ADDRESS(1,{COLX},4),"1",""))))))))))'
+	# mở rộng lồng nhau đến khi hết khóa
+	for ($k = 0; $k -lt 8; $k++) { $ck = Sub-All $ck $c }
+	if ($ck.Contains('{') -or $tk.Contains('{')) { throw 'Status formula still has placeholders' }
+	if ($ck.Length -gt 8000) { throw "COLUMNS Status formula too long: $($ck.Length)" }
+	for ($r = $C0; $r -le $C1; $r++) { $cfg.Cells($r, 9).Formula = F $ck $r }
 	foreach ($area in @(@("K${T0}:K$T1", "`$K$T0"), @("I${C0}:I$C1", "`$I$C0"))) {
 		foreach ($rule in @(@('✔', 0x2E7D32), @('✘', 0x1C1CC6), @('⚠', 0x0066CC))) {
 			$fc = $cfg.Range($area[0]).FormatConditions.Add(2, [Type]::Missing, "=LEFT($($area[1]),1)=`"$($rule[0])`"")
