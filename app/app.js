@@ -247,9 +247,10 @@ function renderList(t) {
 		let right;
 		if (stepF) {
 			const v = S.value(state, t.id, r.id, stepF.name);
+			const extra = stepF.type === 'date' ? stepF.options || [] : [];
 			right = v
-				? `<span class="stamp done">${esc(showValue(stepF, v))}</span>`
-				: `<button class="stamp" data-act="stamp" data-row="${esc(r.id)}">${stepF.type === 'mark' ? `＋ ${esc(stepF.mark || 'o')}` : '＋ Today'}</button>`;
+				? `<span class="stamp done${extra.includes(v) ? ' na' : ''}">${esc(showValue(stepF, v))}</span>`
+				: `<span class="stamps">${extra.map((o) => `<button class="stamp alt" data-act="stamp" data-row="${esc(r.id)}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button class="stamp" data-act="stamp" data-row="${esc(r.id)}">${stepF.type === 'mark' ? `＋ ${esc(stepF.mark || 'o')}` : '＋ Today'}</button></span>`;
 		} else if (t.kind === 'fixed' && steps.length) {
 			const p = S.rowProgress(state, t, r.id);
 			right = `<span class="mini"><i><em style="width:${Math.round((p.done / p.total) * 100)}%"></em></i>${p.done}/${p.total}</span>`;
@@ -262,10 +263,10 @@ function renderList(t) {
 	document.getElementById('list').innerHTML = html;
 }
 
-function stampRow(t, rowId) {
+function stampRow(t, rowId, fixed) {
 	const u = uiFor(t.id);
 	const f = S.field(t, u.step);
-	const v = f.type === 'mark' ? (f.mark || 'o') : (u.date || S.today());
+	const v = fixed || (f.type === 'mark' ? (f.mark || 'o') : (u.date || S.today()));
 	const snap = snapshot();
 	S.setValue(state, t.id, rowId, f.name, v);
 	save();
@@ -318,6 +319,12 @@ function fieldRow(t, f, v, st) {
 	if (f.access !== 'input') return `<div class="frow">${label}<span class="ro">${esc(showValue(f, v)) || '—'}</span></div>`;
 	switch (f.type) {
 		case 'date': {
+			const extra = f.options || [];
+			if (v && extra.includes(v)) {
+				// giá trị đặc biệt khai báo ở Options (vd. N/A)
+				return `<div class="frow">${label}<span class="ctl"><span class="date-val na">${esc(v)}</span>
+					<button class="mini-btn" data-act="clear" data-f="${name}" aria-label="Clear">✕</button></span></div>`;
+			}
 			if (v && !/^\d{4}-\d\d-\d\d$/.test(v)) {
 				// ô ngày trong Excel đang ghi chữ (vd. "N/A"): cho sửa dạng chữ
 				return `<div class="frow">${label}<span class="ctl"><input type="text" data-f="${name}" value="${esc(v)}">
@@ -328,7 +335,8 @@ function fieldRow(t, f, v, st) {
 				? `<button class="date-val" data-act="pick">${esc(S.showDate(v))}</button>
 					<button class="mini-btn" data-act="clear" data-f="${name}" aria-label="Clear">✕</button>`
 				: `<button class="mini-btn today" data-act="today" data-f="${name}">Today</button>
-					<button class="mini-btn" data-act="pick" aria-label="Pick another date">📅</button>`;
+					<button class="mini-btn" data-act="pick" aria-label="Pick another date">📅</button>
+					${extra.map((o) => `<button class="mini-btn opt" data-act="setv" data-f="${name}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}`;
 			return `<div class="frow">${label}<span class="ctl">${picker}${ctl}</span></div>`;
 		}
 		case 'mark': {
@@ -515,7 +523,7 @@ app.addEventListener('click', (e) => {
 			return replace('#/');
 		}
 		case 'receive': return document.getElementById('file').click();
-		case 'stamp': return stampRow(t, el.dataset.row);
+		case 'stamp': return stampRow(t, el.dataset.row, el.dataset.v);
 		case 'clear-filters': {
 			const u = uiFor(t.id);
 			u.q = '';
@@ -524,6 +532,7 @@ app.addEventListener('click', (e) => {
 			return renderTable(t);
 		}
 		case 'today': return setField(el.dataset.f, S.today());
+		case 'setv': return setField(el.dataset.f, el.dataset.v);
 		case 'pick': {
 			const input = el.closest('.frow').querySelector('.hidden-date');
 			try { input.showPicker(); } catch { input.focus(); input.click(); }

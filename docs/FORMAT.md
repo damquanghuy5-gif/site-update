@@ -28,7 +28,8 @@ panels   | Delivery status |              | Initial      | Mark | Input  | o    
   table id, upper-case). Don't edit this column by hand.
 - **Name column**: the row's display name on the phone (rename freely, the app matches by ID).
 - **Filter / Info columns**: view only; filter = gets a filter on the phone, info = shown under the name.
-- **Type** (column): `Date`, `Mark` (value written when done goes in *Options*, default `o`), `Text`, `Number`,
+- **Type** (column): `Date` (*Options* = extra buttons besides Today, e.g. `N/A` for a step a panel does not have;
+  written as text and counted as done), `Mark` (value written when done goes in *Options*, default `o`), `Text`, `Number`,
   `Choice` (*Options* = values separated by `;`), `Row:<table id>` (pick a row of another table; writes that row's name).
 - **Access**: `Input` or `View only` (exports the displayed value, formula results included; never written back).
 - **Required**: `x` = must not be empty when adding a new row.

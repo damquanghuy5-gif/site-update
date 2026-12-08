@@ -151,11 +151,11 @@ try {
 		@('panels', 'Wire connection', '', 'INSTALLATION', 'Date', 'Input', ''),
 		@('panels', 'Operation (Sequence) Test', '', 'SAT', 'Date', 'Input', ''),
 		@('panels', 'Insulation resistance', '', 'SAT', 'Date', 'Input', ''),
-		@('panels', 'PT and CT test', '', 'SAT', 'Date', 'Input', ''),
-		@('panels', 'Relay test', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'PT and CT test', '', 'SAT', 'Date', 'Input', 'N/A'),
+		@('panels', 'Relay test', '', 'SAT', 'Date', 'Input', 'N/A'),
 		@('panels', 'Contact Resistance test', '', 'SAT', 'Date', 'Input', ''),
-		@('panels', 'Hi-Pot test', '', 'SAT', 'Date', 'Input', ''),
-		@('panels', 'TR winding resistance test', '', 'SAT', 'Date', 'Input', ''),
+		@('panels', 'Hi-Pot test', '', 'SAT', 'Date', 'Input', 'N/A'),
+		@('panels', 'TR winding resistance test', '', 'SAT', 'Date', 'Input', 'N/A'),
 		@('panels', 'Cleaning', '', 'ENERGIZING', 'Date', 'Input', ''),
 		@('panels', 'Inspection', '', 'ENERGIZING', 'Date', 'Input', ''),
 		@('panels', 'Energize', '', 'ENERGIZING', 'Date', 'Input', ''),
@@ -215,7 +215,7 @@ try {
 	Set-Hint (& $cr 'D') 'Group' 'Optional. Groups the steps on the phone (e.g. INSTALLATION, SAT, ENERGIZING).'
 	Set-Hint (& $cr 'E') 'Type' 'Date | Mark (done mark, see Options) | Text | Number | Choice (list in Options) | Row:<table id> = pick a row of another table.' 'Date,Mark,Text,Number,Choice,Row:panels,Row:pending' 3
 	Set-Hint (& $cr 'F') 'Access' 'Input = phone can edit. View only = shown on the phone, never written back. Use View only for formula columns.' 'Input,View only'
-	Set-Hint (& $cr 'G') 'Options' 'Mark: value written when done (default o). Choice: values separated by ; (e.g. Open;Closed). Otherwise empty.'
+	Set-Hint (& $cr 'G') 'Options' 'Mark: value written when done (default o). Choice: values separated by ; (e.g. Open;Closed). Date: extra buttons besides Today, e.g. N/A.'
 	Set-Hint (& $cr 'H') 'Required' 'x = must not be empty when the phone adds a new row.' 'x'
 	Set-Hint (& $cr 'I') 'Status' 'Live check (formula, do not type here). Press Check Settings on the Site Update tab for the final check.'
 

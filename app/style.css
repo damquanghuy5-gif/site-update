@@ -173,6 +173,10 @@ button.card:active { background: var(--brand-soft); }
 	cursor: pointer;
 	white-space: nowrap;
 }
+.stamps { display: flex; gap: 6px; }
+.stamp.alt { min-width: 0; border-style: solid; border-color: var(--line); background: var(--card); color: var(--muted); }
+.stamp.done.na, .date-val.na { background: var(--line); color: var(--muted); }
+.date-val.na { display: inline-flex; align-items: center; cursor: default; }
 .stamp.done {
 	display: inline-flex;
 	align-items: center;
@@ -249,6 +253,7 @@ button.card:active { background: var(--brand-soft); }
 	cursor: pointer;
 }
 .mini-btn.today { color: var(--brand); font-weight: 600; padding: 0 10px; }
+.mini-btn.opt { padding: 0 10px; font-weight: 600; }
 .toggle {
 	min-width: 100px;
 	min-height: 44px;
