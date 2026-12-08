@@ -137,7 +137,7 @@ function renderHome() {
 		body = `<div class="empty">
 			<p><b>No data yet.</b></p>
 			<p>On the computer: open the project Excel file → <b>Site Update</b> tab → <b>Export to Phone</b>.
-			Send the .json file to this phone (Zalo, email…), save it, then tap the button below.</p>
+			Get the .json file onto this phone (from Google Drive, Zalo, email…), then tap the button below and pick it.</p>
 		</div>
 		<button class="btn primary big" data-act="receive">Load data from Excel</button>`;
 	} else {
@@ -421,8 +421,8 @@ function renderSend() {
 	}
 	app.innerHTML = `${bar('Send updates', '#/')}
 	<div class="page">
-		${items.length ? `<p class="hint">Send the update file to whoever keeps the Excel file (Zalo, email…). In Excel they click
-			<b>Site Update → Import Updates</b>. Sending the same file twice is harmless.</p>
+		${items.length ? `<p class="hint">Share the update file to <b>Google Drive → SiteUpdate / from-phone</b> (or by Zalo, email… to whoever keeps the
+			Excel file). In Excel they click <b>Site Update → Import Updates</b>. Sending the same file twice is harmless.</p>
 			${items.join('')}
 			<button class="btn primary big" data-act="send">Send update file (${items.length} change${items.length > 1 ? 's' : ''})</button>
 			<button class="btn danger" data-act="discard">Discard all unsent changes</button>`

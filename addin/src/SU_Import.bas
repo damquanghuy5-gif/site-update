@@ -68,6 +68,44 @@ Restore:
 	ImportFiles = summary
 End Function
 
+' File cập nhật chưa nhập trong thư mục đồng bộ (from-phone). nOld = số file đã nhập từ trước,
+' bad = tên các file không đọc được. Trùng batchId (vd. Drive tạo bản "(1)") chỉ lấy một.
+Public Function PendingFiles(ByVal wb As Workbook, ByVal folder As String, ByRef nOld As Long, ByRef bad As String) As Collection
+	Dim out As New Collection, names As New Collection, seen As Object, logs As Worksheet, ext As Variant, f As Variant
+	Dim doc As Object, id As String, done As Boolean
+	Set seen = CreateObject("Scripting.Dictionary")
+	On Error Resume Next
+	Set logs = wb.Worksheets("Import Log")
+	If logs Is Nothing Then Set logs = wb.Worksheets("Nhật ký")
+	On Error GoTo 0
+	' lấy danh sách trước: LoadBatch dùng Dir$ khi báo lỗi, làm hỏng vòng Dir$ đang chạy
+	For Each ext In Array("*.json", "*.txt")
+		f = Dir$(folder & "\" & ext)
+		Do While Len(f) > 0
+			names.Add CStr(f)
+			f = Dir$()
+		Loop
+	Next
+	For Each f In names
+		Set doc = Nothing
+		On Error Resume Next
+		Set doc = LoadBatch(folder & "\" & f)
+		On Error GoTo 0
+		If doc Is Nothing Then
+			bad = bad & vbLf & "• " & f
+		Else
+			id = JStr(doc, "batchId")
+			If Not seen.Exists(id) Then
+				seen.Add id, True
+				done = False
+				If Not logs Is Nothing And Len(id) > 0 Then done = Application.WorksheetFunction.CountIf(logs.Columns(2), id) > 0
+				If done Then nOld = nOld + 1 Else out.Add folder & "\" & f
+			End If
+		End If
+	Next
+	Set PendingFiles = out
+End Function
+
 Private Function LoadBatch(ByVal path As String) As Object
 	Dim v As Variant
 	v = Empty

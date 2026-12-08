@@ -19,6 +19,10 @@ Public Function LoadConfig(ByVal wb As Workbook) As Object
 			"Copy the Settings sheet from the sample file, then adjust it to this file's columns."
 	End If
 	cfg.Add "project", FindValue(ws, "project name", "ten du an")
+	cfg.Add "syncFolder", FindValue(ws, "sync folder", "thu muc dong bo")
+	Do While Right$(cfg("syncFolder"), 1) = "\" Or Right$(cfg("syncFolder"), 1) = "/"
+		cfg("syncFolder") = Left$(cfg("syncFolder"), Len(cfg("syncFolder")) - 1)
+	Loop
 	cfg.Add "tables", New Collection
 	cfg.Add "byId", CreateObject("Scripting.Dictionary")
 

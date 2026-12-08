@@ -9,6 +9,7 @@ blocks, found by the keyword in column A:
 
 ```
 Project name | <value or formula>
+Sync folder  | <optional: folder synced by Google Drive for desktop, e.g. G:\My Drive\SiteUpdate\Demo>
 
 TABLES
 Table id | Title  | Sheet        | Header row | First data row | Type  | ID column | Name column    | Filter columns         | Info columns
@@ -20,6 +21,12 @@ panels   | Put in position |              | INSTALLATION | Date | Input  |      
 panels   | Delivery status |              | Initial      | Mark | Input  | o       |
 ```
 
+- **Sync folder** (optional, right below *Project name*, outside the TABLES / COLUMNS blocks): a folder that Google
+  Drive for desktop (or any sync tool) keeps in step with the phones. **Export to Phone** then saves straight into its
+  `to-phone` subfolder (older exports of the same project there are deleted, so the phone sees one file), and
+  **Import Updates** imports every new file in `from-phone` (files already in the *Import Log* are skipped; duplicates
+  of the same batch, like Drive's `name (1).json`, count once). Both subfolders are created if missing. Leave empty to
+  save / pick files yourself. Phones open the export from Drive in the file picker and share update files to Drive.
 - **Column name** is matched against the cells of the *Header row*, case-insensitive, treating line breaks / repeated
   spaces as one space. If two columns share a name, give the column letter in **Excel column** (e.g. `AB`).
 - **Type** (table): `Fixed` (only existing rows can be edited) or `Append` (the phone may add new rows, e.g. Pending).

@@ -1,5 +1,5 @@
 // Cache toàn bộ app để mở được khi không có mạng. Sửa file nào thì tăng VERSION.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `site-update-${VERSION}`;
 const FILES = ['./', './index.html', './style.css', './app.js', './store.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 

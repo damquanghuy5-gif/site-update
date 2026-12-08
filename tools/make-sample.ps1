@@ -134,6 +134,9 @@ try {
 	$cfg.Range('B2:D2').Borders.LineStyle = 1; $cfg.Range('B2:D2').HorizontalAlignment = -4108
 	$cfg.Range('A2:E2').Font.Size = 9; $cfg.Range('A2').Font.Italic = $true; $cfg.Range('E2').Font.Color = 0x606060
 	$cfg.Range('A3').Value2 = 'Project name'; $cfg.Range('B3').Formula = "=Installation!C3"; $cfg.Range('B3').Interior.Color = $YELLOW
+	$cfg.Range('A4').Value2 = 'Sync folder'
+	$cfg.Range('C4').Value2 = '(optional) e.g. G:\My Drive\SiteUpdate\Demo. Empty = choose / send files yourself.'
+	$cfg.Range('C4').Font.Size = 9; $cfg.Range('C4').Font.Color = 0x808080
 	$cfg.Range('A5').Value2 = 'TABLES'
 	Set-Row $cfg 6 1 @('Table ID', 'Title', 'Sheet', 'Header row', 'First data row', 'Table type', 'ID column', 'Name column', 'Filter columns', 'Info columns', 'Status')
 	Set-Row $cfg 7 1 @('panels', 'Panels', 'Installation', 9, 12, 'Fixed', 'ID', 'PANEL NAME NEW', 'GROUP, FLOOR, LOCATION', 'PANEL NAME OLD, PANEL TYPE, DESCRIPTION')
@@ -195,6 +198,7 @@ try {
 		$v.InputTitle = $title; $v.InputMessage = $msg; $v.ShowInput = $true
 		$v.ErrorTitle = 'Site Update'; $v.ErrorMessage = 'Pick a value from the list.'
 	}
+	Set-Hint 'B4' 'Sync folder' 'Optional. A Google Drive folder on this PC (e.g. G:\My Drive\SiteUpdate\Demo). Export saves into its to-phone subfolder; Import reads new files from from-phone. Leave empty to pick files.'
 	Set-Hint 'B3' 'Project name' 'Used in the export file name, and to warn when an update file comes from another project. Can be a formula.'
 	$tr = { param($c) "$c${T0}:$c$T1" }
 	Set-Hint (& $tr 'A') 'Table ID' 'Short code, no spaces (e.g. panels). COLUMNS rows use it. Do not change it once phones have data. No empty rows between tables.'
