@@ -526,6 +526,7 @@ async function receiveFile(file) {
 	let msg = `Data loaded (${doc.tables.map((t) => `${t.title}: ${t.rows.length}`).join(', ')}).`;
 	if (r.applied) msg += ` ${r.applied} of your changes are now in Excel.`;
 	if (r.kept) msg += ` ${r.kept} changes not in Excel yet, kept.`;
+	if (r.replaced) msg += ` ${r.replaced} sent change(s) were edited in Excel since, now showing Excel's value.`;
 	toast(msg);
 	if (r.changedByOthers) {
 		alert(`${r.changedByOthers} cell(s) you changed (not sent yet) were also changed by someone else in Excel. When you send, Excel will put them in the "Needs Review" sheet.`);

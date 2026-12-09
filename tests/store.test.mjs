@@ -81,7 +81,10 @@ test('nhận bản xuất mới: bỏ thay đổi Excel đã có, giữ cái ch�
 	doc.tables[1].rows.push({ id, v: { DESC: 'x' } });       // dòng mới đã nhập
 	const r = S.receiveExport(s, doc);
 	assert.equal(r.applied, 2);
-	assert.equal(r.kept, 2);
+	assert.equal(r.kept, 1);                                 // Del: Excel chưa nhập, vẫn chờ
+	assert.equal(r.replaced, 1);                             // đã gửi, Excel sửa khác -> theo Excel
+	assert.equal(S.value(s, 'panels', 'P0001', 'Put'), '2026-10-30');
+	assert.equal(S.editState(s, 'panels', 'P0001', 'Put'), null);
 	assert.equal(s.newRows.length, 0);
 	assert.equal(S.rows(s, 'pending').length, 1);
 });

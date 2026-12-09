@@ -91,5 +91,8 @@ The older Vietnamese keywords are still accepted: sheet `Cài đặt`, `Tên d�
   written, listed in the *Needs Review* sheet. Formula cells are never written.
 - A `batchId` already imported (found in the *Import Log* sheet) → the whole file is skipped. Several files are
   imported in `createdAt` order.
+- When the phone loads a new export, a sent change is dropped once Excel has its new value (imported), **or** once
+  Excel has a value different from both its old and new value (edited in Excel since, or a conflict): Excel is the
+  master copy. A sent change whose cell still has the old value keeps waiting (blue dot) until the file is imported.
 - New rows (`newRows`) are added at the end of the table, copying the formats + formulas of the row above; `id` is
   kept as the row ID.

@@ -205,6 +205,7 @@ export function receiveExport(state, doc) {
 	let applied = 0;
 	let kept = 0;
 	let changedByOthers = 0;
+	let replaced = 0;
 	for (const nr of [...state.newRows]) {
 		if (table(state, nr.table)?.rows.some((r) => r.id === nr.id)) {
 			state.newRows.splice(state.newRows.indexOf(nr), 1);
@@ -217,12 +218,17 @@ export function receiveExport(state, doc) {
 		if (now === e.new) {
 			delete state.edits[key];
 			applied++;
+		} else if (e.batch != null && now !== e.old) {
+			// đã gửi nhưng Excel giờ có giá trị khác cả cũ lẫn mới: Excel đã sửa ô này (tay, hoặc xung đột lúc nhập).
+			// Excel là bản gốc -> bỏ thay đổi trên máy. Phiếu cũ nếu nhập sau sẽ vào sheet Needs Review, không ghi đè.
+			delete state.edits[key];
+			replaced++;
 		} else {
 			kept++;
 			if (e.batch == null && now !== e.old) changedByOthers++;
 		}
 	}
-	return { applied, kept, changedByOthers };
+	return { applied, kept, changedByOthers, replaced };
 }
 
 // ---------- gửi phiếu ----------
