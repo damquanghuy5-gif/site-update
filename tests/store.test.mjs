@@ -104,3 +104,13 @@ test('bắt buộc và hủy thay đổi', () => {
 	assert.equal(S.pendingCount(s), 0);
 	assert.equal(S.showDate('2026-12-05'), '05/12/2026');
 });
+
+test('đếm số dòng xong theo ngày', () => {
+	const s = fresh();
+	const t = S.table(s, 'panels');
+	const before = S.doneOnDate(s, t, '2026-12-05').find((x) => x.field === 'Put').count;
+	S.setValue(s, 'panels', 'P0002', 'Put', '2026-12-05');
+	const after = S.doneOnDate(s, t, '2026-12-05');
+	assert.equal(after.find((x) => x.field === 'Put').count, before + 1);
+	assert.ok(after.every((x) => x.field !== 'Del'));              // cột Dấu không có ngày
+});

@@ -101,6 +101,7 @@ function renderRoute() {
 	if (!state.user || p[0] === 'name') return renderName();
 	if (p[0] === 'send') return renderSend();
 	if (p[0] === 'history') return renderHistory();
+	if (p[0] === 'day') return renderDay();
 	if (p[0] === 'saved') return renderSaved(Number(p[1] || 0));
 	if (p[0] === 't' && S.table(state, p[1])) {
 		const t = S.table(state, p[1]);
@@ -150,6 +151,12 @@ function renderHome() {
 				<span class="tag">Send ›</span></button>`;
 		}
 		for (const t of d.tables) body += tableCard(t);
+		const todayN = d.tables.filter((t) => t.kind === 'fixed').reduce((n, t) => n + S.doneOnDate(state, t, S.today()).reduce((a, x) => a + x.count, 0), 0);
+		if (d.tables.some((t) => t.kind === 'fixed' && S.stepFields(t).some((f) => f.type === 'date'))) {
+			body += `<button class="card" data-act="nav" data-to="#/day">
+				<span class="grow"><b>Daily progress</b><small>Today: ${todayN} step${todayN === 1 ? '' : 's'} done</small></span>
+				<span class="tag">›</span></button>`;
+		}
 		body += `<div class="export">
 			<button class="btn" data-act="receive">Load new data from Excel</button>
 			<button class="btn" data-act="nav" data-to="#/history">Sent updates (${state.history.length})</button>
@@ -177,6 +184,47 @@ function tableCard(t) {
 	return `<button class="card table-card" data-act="nav" data-to="#/t/${enc(t.id)}">
 		<span class="grow"><b>${esc(t.title)}</b><small>${list.length} rows${added ? ` · ${added} new on this phone` : ''}</small>${inner}</span>
 		<span class="tag">›</span></button>`;
+}
+
+// ---------- màn hình: tiến độ theo ngày ----------
+
+function shiftDay(iso, n) {
+	const d = new Date(`${iso}T12:00:00`);
+	d.setDate(d.getDate() + n);
+	return S.today(d);
+}
+
+function renderDay() {
+	const day = ui._day || S.today();
+	let html = `${bar('Daily progress', '#/')}
+	<div class="filters"><div class="row day-nav">
+		<button class="mini-btn" data-act="day-shift" data-n="-1" aria-label="Previous day">◀</button>
+		<input type="date" id="day-date" value="${esc(day)}">
+		<button class="mini-btn" data-act="day-shift" data-n="1" aria-label="Next day">▶</button>
+		${day !== S.today() ? '<button class="mini-btn today" data-act="day-shift" data-n="0">Today</button>' : ''}
+	</div></div><div class="page">`;
+	let any = false;
+	for (const t of state.dataset.tables.filter((x) => x.kind === 'fixed')) {
+		const counts = S.doneOnDate(state, t, day).filter((x) => x.count);
+		if (!counts.length) continue;
+		any = true;
+		const total = counts.reduce((a, x) => a + x.count, 0);
+		html += `<div class="section"><span>${esc(t.title)} · ${total} step${total === 1 ? '' : 's'} on ${esc(S.showDate(day))}</span></div>
+			<div class="card info">`;
+		let g = null;
+		for (const x of counts) {
+			if (x.group !== g) {
+				g = x.group;
+				html += `<div class="kv"><b class="dgroup">${esc(g || 'Other')}</b></div>`;
+			}
+			html += `<button class="kv link-row" data-act="day-open" data-t="${esc(t.id)}" data-f="${esc(x.field)}">
+				<span>${esc(x.field)}</span><b>${x.count}</b></button>`;
+		}
+		html += '</div>';
+	}
+	if (!any) html += `<p class="empty">Nothing recorded on ${esc(S.showDate(day))}.</p>`;
+	html += '<p class="hint">Counts dates in Excel plus changes made on this phone. Tap a step to see it in quick entry.</p></div>';
+	app.innerHTML = html;
 }
 
 // ---------- màn hình: danh sách dòng của một bảng ----------
@@ -240,7 +288,13 @@ function renderList(t) {
 	const total = S.rows(state, t.id).length;
 	const stepF = u.step ? S.field(t, u.step) : null;
 	const steps = S.stepFields(t);
-	let html = `<div class="day"><span>${list.length === total ? `${total} rows` : `${list.length} / ${total} rows`}</span>
+	let dayCount = '';
+	if (stepF?.type === 'date') {
+		const d = u.date || S.today();
+		const n = S.rows(state, t.id).filter((r) => S.value(state, t.id, r.id, stepF.name) === d).length;
+		dayCount = ` · <b class="daycount">${n} done on ${esc(S.showDate(d))}</b>`;
+	}
+	let html = `<div class="day"><span>${list.length === total ? `${total} rows` : `${list.length} / ${total} rows`}${dayCount}</span>
 		${u.q || Object.values(u.filters).some(Boolean) ? '<button class="link" data-act="clear-filters">Clear filters</button>' : ''}</div>`;
 	if (!list.length) html += `<p class="empty small">${u.step && u.todo ? 'All rows have this step done 👍' : 'No rows.'}</p>`;
 	for (const r of list) {
@@ -562,6 +616,21 @@ app.addEventListener('click', (e) => {
 			return renderTable(t);
 		}
 		case 'today': return setField(el.dataset.f, S.today());
+		case 'day-shift': {
+			const n = Number(el.dataset.n);
+			ui._day = n ? shiftDay(ui._day || S.today(), n) : '';
+			if (ui._day === S.today()) ui._day = '';
+			saveUi();
+			return renderDay();
+		}
+		case 'day-open': {
+			const u = uiFor(el.dataset.t);
+			u.step = el.dataset.f;
+			u.todo = false;
+			u.date = (ui._day || S.today()) === S.today() ? '' : ui._day;
+			saveUi();
+			return go(`#/t/${enc(el.dataset.t)}`);
+		}
 		case 'setv': return setField(el.dataset.f, el.dataset.v);
 		case 'pick': {
 			const input = el.closest('.frow').querySelector('.hidden-date');
@@ -612,6 +681,11 @@ app.addEventListener('change', (e) => {
 	const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
 	const t = p[0] === 't' ? S.table(state, p[1]) : null;
 	if (el.dataset.f) return setField(el.dataset.f, el.value, !(el.tagName === 'TEXTAREA' || el.type === 'text'));
+	if (el.id === 'day-date') {
+		ui._day = el.value && el.value !== S.today() ? el.value : '';
+		saveUi();
+		return renderDay();
+	}
 	if (!t) return;
 	const u = uiFor(t.id);
 	if (el.dataset.filter) {
