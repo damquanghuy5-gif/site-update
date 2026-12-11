@@ -241,9 +241,11 @@ function dayReport(day) {
 	for (const t of state.dataset.tables.filter((x) => x.kind === 'fixed')) {
 		const byId = new Map(S.rows(state, t.id).map((r) => [r.id, r]));
 		for (const x of S.doneOnDate(state, t, day).filter((c) => c.count)) {
-			const names = x.rows.map((id) => rowName(t, byId.get(id)))
+			// tên trong Excel có thể chứa xuống dòng (Alt+Enter): gộp thành một dòng để tin nhắn không bị ngắt
+			const oneLine = (v) => String(v).replace(/\s+/g, ' ').trim();
+			const names = x.rows.map((id) => oneLine(rowName(t, byId.get(id))))
 				.sort((p, q) => p.localeCompare(q, undefined, { numeric: true }));
-			blocks.push([`${x.field} - ${S.showDate(day)}: (${x.count} panel${x.count === 1 ? '' : 's'})`, ...names].join('\n'));
+			blocks.push([`${oneLine(x.field)} - ${S.showDate(day)}: (${x.count} panel${x.count === 1 ? '' : 's'})`, ...names].join('\n'));
 		}
 	}
 	return blocks.join('\n\n');
