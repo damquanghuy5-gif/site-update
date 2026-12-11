@@ -313,15 +313,50 @@ function stepOptions(t, u) {
 		<label class="inline"><input type="checkbox" id="todo" ${u.todo ? 'checked' : ''}> Not done only</label>${dateInput}</div>`;
 }
 
-function filteredRows(t) {
+function filteredRows(t, ignoreTodo = false) {
 	const u = uiFor(t.id);
 	const q = fold(u.q.trim());
 	return S.rows(state, t.id).filter((r) => {
 		if (q && !fold(`${rowName(t, r)} ${rowInfo(t, r)} ${r.id}`).includes(q)) return false;
 		for (const [f, v] of Object.entries(u.filters)) if (v && S.value(state, t.id, r.id, f) !== v) return false;
-		if (u.step && u.todo && S.value(state, t.id, r.id, u.step) !== '') return false;
+		if (!ignoreTodo && u.step && u.todo && S.value(state, t.id, r.id, u.step) !== '') return false;
 		return true;
 	});
+}
+
+/**
+ * Tiến độ của các dòng khớp bộ lọc (không tính ô "Not done only"):
+ * đã chọn bước -> một thanh "đã xong X / Y"; chưa chọn bước mà đang lọc -> bảng mọi bước, bấm để vào nhập nhanh.
+ */
+function filterProgress(t, u, stepF, steps, active) {
+	if (t.kind !== 'fixed' || !steps.length || (!stepF && !active)) return '';
+	const scope = filteredRows(t, true);
+	const parts = Object.entries(u.filters).filter(([, v]) => v).map(([f, v]) => `${f} ${v}`);
+	if (u.q.trim()) parts.push(`"${u.q.trim()}"`);
+	const label = parts.length ? parts.join(' · ') : 'all rows';
+	const doneOf = (f) => scope.filter((r) => S.value(state, t.id, r.id, f.name) !== '').length;
+	if (stepF) {
+		const done = doneOf(stepF);
+		const extra = stepF.type === 'date' ? stepF.options || [] : [];
+		const na = extra.length ? scope.filter((r) => extra.includes(S.value(state, t.id, r.id, stepF.name))).length : 0;
+		const pct = scope.length ? Math.round((done / scope.length) * 100) : 0;
+		return `<div class="card fprog"><small>${esc(stepF.name)} · ${esc(label)}</small>
+			<div class="prog"><span>${done} / ${scope.length}</span><i><em style="width:${pct}%"></em></i>
+			<small>${pct}% done${na ? ` · incl. ${na} N/A` : ''}</small></div></div>`;
+	}
+	let html = `<div class="card fprog"><small>Progress · ${esc(label)} · ${scope.length} rows</small>`;
+	let g = null;
+	for (const f of steps) {
+		if ((f.group || '') !== g) {
+			g = f.group || '';
+			html += `<div class="kv"><b class="dgroup">${esc(g || 'Other')}</b></div>`;
+		}
+		const done = doneOf(f);
+		const full = scope.length && done === scope.length;
+		html += `<button class="kv link-row" data-act="step-open" data-f="${esc(f.name)}">
+			<span>${esc(f.name)}</span><b class="${full ? 'ok' : ''}">${done} / ${scope.length}${full ? ' ✓' : ''}</b></button>`;
+	}
+	return html + '</div>';
 }
 
 function renderList(t) {
@@ -336,8 +371,10 @@ function renderList(t) {
 		const n = S.rows(state, t.id).filter((r) => S.value(state, t.id, r.id, stepF.name) === d).length;
 		dayCount = ` · <b class="daycount">${n} done on ${esc(S.showDate(d))}</b>`;
 	}
-	let html = `<div class="day"><span>${list.length === total ? `${total} rows` : `${list.length} / ${total} rows`}${dayCount}</span>
-		${u.q || Object.values(u.filters).some(Boolean) ? '<button class="link" data-act="clear-filters">Clear filters</button>' : ''}</div>`;
+	const active = Boolean(u.q.trim()) || Object.values(u.filters).some(Boolean);
+	let html = filterProgress(t, u, stepF, steps, active);
+	html += `<div class="day"><span>${list.length === total ? `${total} rows` : `${list.length} / ${total} rows`}${dayCount}</span>
+		${active ? '<button class="link" data-act="clear-filters">Clear filters</button>' : ''}</div>`;
 	if (!list.length) html += `<p class="empty small">${u.step && u.todo ? 'All rows have this step done 👍' : 'No rows.'}</p>`;
 	for (const r of list) {
 		const changed = t.fields.some((f) => S.editState(state, t.id, r.id, f.name)) || (r.isNew && !r.sent);
@@ -650,6 +687,12 @@ app.addEventListener('click', (e) => {
 		}
 		case 'receive': return document.getElementById('file').click();
 		case 'stamp': return stampRow(t, el.dataset.row, el.dataset.v);
+		case 'step-open': {
+			const u = uiFor(t.id);
+			u.step = el.dataset.f;
+			saveUi();
+			return renderTable(t);
+		}
 		case 'clear-filters': {
 			const u = uiFor(t.id);
 			u.q = '';

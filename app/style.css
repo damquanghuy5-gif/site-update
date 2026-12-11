@@ -370,3 +370,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); out
 .dgroup { padding-top: 6px; color: var(--brand); font-size: 13px; letter-spacing: .3px; }
 .report-btns { gap: 8px; margin-top: 4px; }
 .report-btns .btn { flex: 1; }
+.fprog { display: block; margin: 0 0 8px; padding: 10px 14px; }
+.fprog > small { color: var(--muted); font-weight: 600; }
+.fprog .prog { margin-top: 4px; }
+.fprog b.ok { color: var(--ok); }
