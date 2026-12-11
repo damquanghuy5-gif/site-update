@@ -98,11 +98,10 @@ export function rowProgress(state, t, rowId) {
 /** Số dòng có ngày = date ở từng cột Ngày (kể cả thay đổi trên máy chưa gửi). Cột Dấu không có ngày nên không tính. */
 export function doneOnDate(state, t, date) {
 	const list = rows(state, t.id);
-	return stepFields(t).filter((f) => f.type === 'date').map((f) => ({
-		field: f.name,
-		group: f.group || '',
-		count: list.filter((r) => value(state, t.id, r.id, f.name) === date).length,
-	}));
+	return stepFields(t).filter((f) => f.type === 'date').map((f) => {
+		const hit = list.filter((r) => value(state, t.id, r.id, f.name) === date);
+		return { field: f.name, group: f.group || '', count: hit.length, rows: hit.map((r) => r.id) };
+	});
 }
 
 /** Tiến độ theo nhóm cột (INSTALLATION, SAT…): % ô đã có giá trị. */

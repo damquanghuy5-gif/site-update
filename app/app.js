@@ -223,8 +223,51 @@ function renderDay() {
 		html += '</div>';
 	}
 	if (!any) html += `<p class="empty">Nothing recorded on ${esc(S.showDate(day))}.</p>`;
+	else html += `<div class="row report-btns">
+		<button class="btn primary" data-act="day-share">Share report</button>
+		<button class="btn" data-act="day-copy">Copy</button></div>`;
 	html += '<p class="hint">Counts dates in Excel plus changes made on this phone. Tap a step to see it in quick entry.</p></div>';
 	app.innerHTML = html;
+}
+
+/** Báo cáo chữ của một ngày: dự án, ngày, từng hạng mục kèm tên các dòng (để dán vào Zalo...). */
+function dayReport(day) {
+	const lines = [`${state.dataset.project || 'Project'} – ${S.showDate(day)}`];
+	for (const t of state.dataset.tables.filter((x) => x.kind === 'fixed')) {
+		const counts = S.doneOnDate(state, t, day).filter((x) => x.count);
+		if (!counts.length) continue;
+		const byId = new Map(S.rows(state, t.id).map((r) => [r.id, r]));
+		lines.push('', `${t.title}:`);
+		let g = null;
+		for (const x of counts) {
+			if (x.group !== g) {
+				g = x.group;
+				if (g) lines.push(`[${g}]`);
+			}
+			const names = x.rows.map((id) => rowName(t, byId.get(id)))
+				.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+			lines.push(`• ${x.field} (${x.count}): ${names.join(', ')}`);
+		}
+	}
+	return lines.join('\n');
+}
+
+async function copyText(text) {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		// trình duyệt cũ / không cho dùng clipboard: chép qua ô ẩn
+		const ta = document.createElement('textarea');
+		ta.value = text;
+		ta.style.position = 'fixed';
+		ta.style.opacity = '0';
+		document.body.append(ta);
+		ta.select();
+		const ok = document.execCommand('copy');
+		ta.remove();
+		return ok;
+	}
 }
 
 // ---------- màn hình: danh sách dòng của một bảng ----------
@@ -622,6 +665,17 @@ app.addEventListener('click', (e) => {
 			if (ui._day === S.today()) ui._day = '';
 			saveUi();
 			return renderDay();
+		}
+		case 'day-copy':
+			return copyText(dayReport(ui._day || S.today())).then((ok) => toast(ok ? 'Report copied. Paste it into Zalo / a message.' : 'Could not copy on this phone.'));
+		case 'day-share': {
+			const text = dayReport(ui._day || S.today());
+			if (navigator.share) {
+				return navigator.share({ text }).catch((err) => {
+					if (err.name !== 'AbortError') copyText(text).then((ok) => ok && toast('Report copied instead. Paste it into a message.'));
+				});
+			}
+			return copyText(text).then((ok) => toast(ok ? 'Report copied. Paste it into Zalo / a message.' : 'Could not copy on this phone.'));
 		}
 		case 'day-open': {
 			const u = uiFor(el.dataset.t);
