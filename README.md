@@ -13,6 +13,8 @@ app   ── update .json file ──(Zalo/email/USB)──> Excel [Import Updat
 - The add-in only writes to columns marked "Input", **never writes formula cells**, sends cells changed in two
   places to the **Needs Review** sheet, and records every change in the **Import Log** sheet. Several people can
   send updates.
+- After each import the written cells are outlined in orange (a temporary conditional-format rule, so real borders
+  and colors are untouched). **Show Last Import** / **Clear Highlights** on the ribbon turn it on and off.
 - Format details: [docs/FORMAT.md](docs/FORMAT.md).
 
 | Path | Contents |

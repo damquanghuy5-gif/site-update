@@ -9,6 +9,12 @@
 					<button id="suImport" label="Import Updates" size="large" imageMso="FileOpen" onAction="SU_OnImport"
 						screentip="Import Updates" supertip="Choose one or more update files sent from phones and write them into this workbook."/>
 				</group>
+				<group id="suReview" label="Review">
+					<button id="suHighlight" label="Show Last Import" size="large" imageMso="ConditionalFormattingMenu" onAction="SU_OnHighlight"
+						supertip="Outline in orange the cells written by the last import (temporary conditional formatting; borders and colors of the cells are not changed)."/>
+					<button id="suClearHl" label="Clear Highlights" size="large" imageMso="ClearFormats" onAction="SU_OnClearHighlight"
+						supertip="Remove the orange outline added by Show Last Import / Import Updates."/>
+				</group>
 				<group id="suSetup" label="Settings">
 					<button id="suCheck" label="Check Settings" size="large" imageMso="ReviewAcceptChange" onAction="SU_OnCheck"
 						supertip="Read the Settings sheet, report columns that cannot be found and the row count of each table."/>

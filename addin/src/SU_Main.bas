@@ -16,6 +16,14 @@ Public Sub SU_OnCheck(control As IRibbonControl)
 	RunCheck
 End Sub
 
+Public Sub SU_OnHighlight(control As IRibbonControl)
+	RunHighlight
+End Sub
+
+Public Sub SU_OnClearHighlight(control As IRibbonControl)
+	RunClearHighlight
+End Sub
+
 Public Sub SU_OnAbout(control As IRibbonControl)
 	Msg "Site Update " & APP_VERSION & vbLf & vbLf & _
 		"Exports data for the phone app and imports updates from site." & vbLf & _
@@ -81,6 +89,9 @@ Public Sub RunImport()
 		If Msg("These files name a different project than this Excel file:" & other & vbLf & vbLf & "Import anyway?", MB_YESNO + MB_WARN) <> ID_YES Then Exit Sub
 	End If
 	result = ImportFiles(wb, paths) & note
+	On Error Resume Next ' tô ô vừa nhập là phụ, lỗi thì bỏ qua
+	result = result & vbLf & HighlightLastImport(wb)
+	On Error GoTo Fail
 	result = result & vbLf & vbLf & "The file is NOT saved yet: check it, then Save (close without saving = undo this import)." & vbLf & vbLf & _
 		"Export a fresh file for the phone now?"
 	If Msg(result, MB_YESNO + MB_INFO) = ID_YES Then RunExport
@@ -141,6 +152,29 @@ Public Function SyncExport(ByVal wb As Workbook, ByVal cfg As Object, ByRef path
 		Kill p
 	Next
 End Function
+
+Public Sub RunHighlight()
+	Dim wb As Workbook
+	Set wb = TargetWorkbook()
+	If wb Is Nothing Then Exit Sub
+	On Error GoTo Fail
+	Msg HighlightLastImport(wb)
+	Exit Sub
+Fail:
+	Msg Err.Description, MB_ERROR
+End Sub
+
+Public Sub RunClearHighlight()
+	Dim wb As Workbook, n As Long
+	Set wb = TargetWorkbook()
+	If wb Is Nothing Then Exit Sub
+	On Error GoTo Fail
+	n = ClearHighlights(wb)
+	If n = 0 Then Msg "There were no highlights to clear." Else Msg "Highlights cleared. Save the file to keep it clean."
+	Exit Sub
+Fail:
+	Msg Err.Description, MB_ERROR
+End Sub
 
 Public Sub RunCheck()
 	Dim wb As Workbook
@@ -246,4 +280,20 @@ Public Function SU_TestSyncImport(ByVal wbName As String) As String
 	Exit Function
 Fail:
 	SU_TestSyncImport = "ERROR: " & Err.Description
+End Function
+
+Public Function SU_TestHighlight(ByVal wbName As String) As String
+	On Error GoTo Fail
+	SU_TestHighlight = HighlightLastImport(Workbooks(wbName))
+	Exit Function
+Fail:
+	SU_TestHighlight = "ERROR: " & Err.Description
+End Function
+
+Public Function SU_TestClearHighlight(ByVal wbName As String) As String
+	On Error GoTo Fail
+	SU_TestClearHighlight = "CLEARED=" & ClearHighlights(Workbooks(wbName))
+	Exit Function
+Fail:
+	SU_TestClearHighlight = "ERROR: " & Err.Description
 End Function
