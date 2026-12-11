@@ -230,26 +230,23 @@ function renderDay() {
 	app.innerHTML = html;
 }
 
-/** Báo cáo chữ của một ngày: dự án, ngày, từng hạng mục kèm tên các dòng (để dán vào Zalo...). */
+/**
+ * Báo cáo chữ của một ngày, mỗi hạng mục một khối:
+ *   PT and CT test - 19/11/2026: (7 panels)
+ *   MV-A01
+ *   ...
+ */
 function dayReport(day) {
-	const lines = [`${state.dataset.project || 'Project'} – ${S.showDate(day)}`];
+	const blocks = [];
 	for (const t of state.dataset.tables.filter((x) => x.kind === 'fixed')) {
-		const counts = S.doneOnDate(state, t, day).filter((x) => x.count);
-		if (!counts.length) continue;
 		const byId = new Map(S.rows(state, t.id).map((r) => [r.id, r]));
-		lines.push('', `${t.title}:`);
-		let g = null;
-		for (const x of counts) {
-			if (x.group !== g) {
-				g = x.group;
-				if (g) lines.push(`[${g}]`);
-			}
+		for (const x of S.doneOnDate(state, t, day).filter((c) => c.count)) {
 			const names = x.rows.map((id) => rowName(t, byId.get(id)))
-				.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-			lines.push(`• ${x.field} (${x.count}): ${names.join(', ')}`);
+				.sort((p, q) => p.localeCompare(q, undefined, { numeric: true }));
+			blocks.push([`${x.field} - ${S.showDate(day)}: (${x.count} panel${x.count === 1 ? '' : 's'})`, ...names].join('\n'));
 		}
 	}
-	return lines.join('\n');
+	return blocks.join('\n\n');
 }
 
 async function copyText(text) {
