@@ -67,10 +67,12 @@ The older Vietnamese keywords are still accepted: sheet `Cài đặt`, `Tên d�
     "fields": [{ "name": "Put in position", "group": "INSTALLATION", "type": "date", "access": "input",
                  "options": [], "mark": "", "required": false, "link": "" }],
     "rows": [{ "id": "P0001", "v": { "PANEL NAME NEW": "MV-A01", "Put in position": "2026-11-09" } }]
-  }]
+  }],
+  "imported": ["B-d7k2-20261206-160500"]
 }
 ```
 
+`imported` = batch IDs already in the *Import Log* (newest first, at most 1000).
 `type`: `date | mark | text | number | choice | link`. Dates are always `yyyy-mm-dd`. Empty cells have no key in `v`.
 
 ## Phone → Excel: `update_<user>_<yyyymmdd-hhmm>.json`
@@ -91,7 +93,8 @@ The older Vietnamese keywords are still accepted: sheet `Cài đặt`, `Tên d�
   written, listed in the *Needs Review* sheet. Formula cells are never written.
 - A `batchId` already imported (found in the *Import Log* sheet) → the whole file is skipped. Several files are
   imported in `createdAt` order.
-- When the phone loads a new export, a sent change is dropped once Excel has its new value (imported), **or** once
+- When the phone loads a new export, a sent change is dropped when its batch is listed in `imported`, once Excel has
+  its new value, **or** once
   Excel has a value different from both its old and new value (edited in Excel since, or a conflict): Excel is the
   master copy. A sent change whose cell still has the old value keeps waiting (blue dot) until the file is imported.
 - New rows (`newRows`) are added at the end of the table, copying the formats + formulas of the row above; `id` is

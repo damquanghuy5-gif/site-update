@@ -26,12 +26,35 @@ Public Function ExportWorkbook(ByVal wb As Workbook, ByVal outPath As String) As
 		rows = WriteTable(t)
 		summary = summary & vbLf & "• " & t("title") & ": " & rows & " rows"
 	Next
-	Sb "]}"
+	' Mã các phiếu đã nhập: điện thoại dựa vào đây để biết thay đổi đã gửi nào Excel đã xử lý, kể cả khi ô
+	' sau đó bị sửa / xóa về giá trị cũ.
+	Sb "],""imported"":" & JsonList(ImportedBatchIds(wb)) & "}"
 	WriteUtf8 outPath, SbText()
 
 	ExportWorkbook = "Exported " & cfg("tables").Count & " table(s):" & summary
 	If Len(created) > 0 Then ExportWorkbook = ExportWorkbook & vbLf & vbLf & "Created a hidden ID column in:" & created
 	If added > 0 Then ExportWorkbook = ExportWorkbook & vbLf & "Filled IDs for " & added & " rows and saved the file."
+End Function
+
+' Mã phiếu (cột 2) trong sheet Import Log, mỗi mã một lần, mới nhất trước, tối đa 1000.
+Private Function ImportedBatchIds(ByVal wb As Workbook) As Collection
+	Dim c As New Collection, seen As Object, ws As Worksheet, r As Long, id As String
+	Set seen = CreateObject("Scripting.Dictionary")
+	On Error Resume Next
+	Set ws = wb.Worksheets("Import Log")
+	If ws Is Nothing Then Set ws = wb.Worksheets("Nhật ký")
+	On Error GoTo 0
+	If Not ws Is Nothing Then
+		For r = ws.Cells(ws.Rows.Count, 2).End(-4162).Row To 2 Step -1
+			id = Trim$(CStr(ws.Cells(r, 2).Value))
+			If Len(id) > 0 And Not seen.Exists(id) Then
+				seen.Add id, True
+				c.Add id
+				If c.Count >= 1000 Then Exit For
+			End If
+		Next
+	End If
+	Set ImportedBatchIds = c
 End Function
 
 Private Function WriteTable(ByVal t As Object) As Long

@@ -12,7 +12,7 @@ Private Declare Function MessageBoxW Lib "user32" (ByVal hWnd As Long, ByVal lpT
 	ByVal lpCaption As Long, ByVal uType As Long) As Long
 #End If
 
-Public Const APP_VERSION As String = "1.1.0"
+Public Const APP_VERSION As String = "1.2.0"
 Public Const MB_INFO As Long = 64
 Public Const MB_WARN As Long = 48
 Public Const MB_ERROR As Long = 16

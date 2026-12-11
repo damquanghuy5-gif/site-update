@@ -215,8 +215,11 @@ export function receiveExport(state, doc) {
 	let kept = 0;
 	let changedByOthers = 0;
 	let replaced = 0;
+	// Bản xuất có danh sách phiếu Excel đã nhập (add-in 1.2+): thay đổi thuộc các phiếu đó coi như đã xử lý xong,
+	// Excel là bản gốc dù ô giờ mang giá trị gì (kể cả bị xóa về giá trị cũ sau khi nhập).
+	const imported = new Set(Array.isArray(doc.imported) ? doc.imported : []);
 	for (const nr of [...state.newRows]) {
-		if (table(state, nr.table)?.rows.some((r) => r.id === nr.id)) {
+		if (table(state, nr.table)?.rows.some((r) => r.id === nr.id) || (nr.batch != null && imported.has(nr.batch))) {
 			state.newRows.splice(state.newRows.indexOf(nr), 1);
 			applied++;
 		}
@@ -227,7 +230,7 @@ export function receiveExport(state, doc) {
 		if (now === e.new) {
 			delete state.edits[key];
 			applied++;
-		} else if (e.batch != null && now !== e.old) {
+		} else if (e.batch != null && (imported.has(e.batch) || now !== e.old)) {
 			// đã gửi nhưng Excel giờ có giá trị khác cả cũ lẫn mới: Excel đã sửa ô này (tay, hoặc xung đột lúc nhập).
 			// Excel là bản gốc -> bỏ thay đổi trên máy. Phiếu cũ nếu nhập sau sẽ vào sheet Needs Review, không ghi đè.
 			delete state.edits[key];

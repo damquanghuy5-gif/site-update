@@ -114,3 +114,18 @@ test('đếm số dòng xong theo ngày', () => {
 	assert.equal(after.find((x) => x.field === 'Put').count, before + 1);
 	assert.ok(after.every((x) => x.field !== 'Del'));              // cột Dấu không có ngày
 });
+
+test('phiếu đã nhập rồi bị xóa trong Excel: theo Excel, hết chờ', () => {
+	const s = fresh();
+	S.setValue(s, 'panels', 'P0002', 'Put', '2026-12-05');      // gốc trống
+	const b = S.buildBatch(s);
+	S.markSent(s, b);
+	const doc = exportDoc();                                      // Excel đã nhập rồi xóa -> vẫn trống
+	let r = S.receiveExport(s, doc);
+	assert.equal(S.editState(s, 'panels', 'P0002', 'Put'), 'sent'); // không có danh sách: vẫn chờ (như cũ)
+	doc.imported = [b.doc.batchId];
+	r = S.receiveExport(s, doc);
+	assert.equal(r.replaced, 1);
+	assert.equal(S.value(s, 'panels', 'P0002', 'Put'), '');
+	assert.equal(S.editState(s, 'panels', 'P0002', 'Put'), null);
+});
